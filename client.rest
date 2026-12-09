@@ -1,0 +1,17 @@
+####auth
+POST http://localhost:8080/api/login
+Content-Type: application/json
+
+{
+    "username" : "admin",
+    "password" : "Admin#2026"
+}
+
+####me
+GET http://localhost:8080/api/me
+Authorization: Bearer 9c391f4dc27b403cfbfdbfde3f77ab7560a4456f0fe38f5546650f1952379897
+
+
+### logout
+POST http://localhost:8080/api/logout
+Authorization: Bearer 9c391f4dc27b403cfbfdbfde3f77ab7560a4456f0fe38f5546650f1952379897
