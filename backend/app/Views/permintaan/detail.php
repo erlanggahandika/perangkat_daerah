@@ -1,3 +1,4 @@
+```php
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('isi') ?>
@@ -23,7 +24,6 @@
     </div>
 </div>
 
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -32,13 +32,17 @@ document.addEventListener('DOMContentLoaded', function () {
     // =========================================================
 
     const API_URL = '/api/permintaan';
+    const DEVELOPER_API_URL = '/api/getdeveloper';
 
-    // ID dikirim dari controller web.
     const PERMINTAAN_ID = <?= json_encode($id) ?>;
-
     const token = localStorage.getItem('access_token');
 
     let pengguna = {};
+    let permintaanAktif = null;
+    let daftarDeveloper = [];
+    let objectUrls = [];
+
+    let gagalMemuatDeveloper = false;
 
     try {
         pengguna = JSON.parse(localStorage.getItem('user')) || {};
@@ -46,11 +50,10 @@ document.addEventListener('DOMContentLoaded', function () {
         pengguna = {};
     }
 
-    let permintaanAktif = null;
-
     const peran = pengguna.peran || '';
 
     const bolehUbahStatus = ['admin', 'developer'].includes(peran);
+    const bolehPilihDeveloper = peran === 'admin';
 
 
     // =========================================================
@@ -83,7 +86,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // HELPER
     // =========================================================
 
-    // Menghindari HTML injection.
     function escapeHTML(nilai) {
         return String(nilai ?? '').replace(/[&<>"']/g, function (karakter) {
             return {
@@ -97,72 +99,81 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    // Mengirim request ke API menggunakan Bearer Token.
-    // Mendukung JSON dan FormData.
-    async function requestAPI(url, options = {}) {
-
-        const headers = {
-            'Accept': 'application/json',
-            'Authorization': `Bearer ${token}`,
-            ...(options.headers || {})
-        };
-
-        if (options.body && !(options.body instanceof FormData)) {
-            headers['Content-Type'] = 'application/json';
-        }
-
-        let response;
-
-        try {
-            response = await fetch(url, {
-                ...options,
-                headers
-            });
-        } catch (error) {
-            throw new Error(`Gagal menghubungi server: ${error.message}`);
-        }
-
-        const responseText = await response.text();
-
-        let hasil;
-
-        try {
-            hasil = JSON.parse(responseText);
-        } catch (error) {
-            console.error('Respons asli server:', responseText);
-
-            throw new Error(
-                `HTTP ${response.status} - Respons server bukan JSON`
-            );
-        }
-
-        if (response.status === 401) {
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('user');
-
-            window.location.href = '/login';
-
-            throw new Error('Sesi berakhir. Silakan login kembali.');
-        }
-
-        if (!response.ok || hasil.success !== true) {
-            throw new Error(
-                `HTTP ${response.status} - ${hasil.message || 'Terjadi kesalahan pada server'}`
-            );
-        }
-
-        return hasil;
+    function bersihkanObjectUrls() {
+        objectUrls.forEach(url => URL.revokeObjectURL(url));
+        objectUrls = [];
     }
 
 
-    // Format tanggal.
+    // =========================================================
+    // REQUEST API
+    // =========================================================
+
+     async function requestAPI(url, options = {}) {
+    const token = localStorage.getItem('access_token');
+
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+        }
+    });
+
+    const hasil = await response.json();
+
+    if (!response.ok || (hasil.success !== true && hasil.status !== true)) {
+        throw new Error(hasil.message || 'Permintaan gagal');
+    }
+
+    return hasil;
+}
+
+
+    // =========================================================
+    // GET /api/developer
+    // Mengambil daftar developer aktif.
+    // =========================================================
+
+    async function muatDataDeveloper() {
+
+        if (!bolehPilihDeveloper) {
+            return;
+        }
+
+        try {
+
+            const hasil = await requestAPI(DEVELOPER_API_URL);
+
+            daftarDeveloper = hasil.data || [];
+            gagalMemuatDeveloper = false;
+
+        } catch (error) {
+
+            console.error('Gagal mengambil data developer:', error);
+
+            daftarDeveloper = [];
+            gagalMemuatDeveloper = true;
+        }
+    }
+
+
+    // =========================================================
+    // FORMAT TANGGAL
+    // =========================================================
+
     function formatTanggal(tanggal) {
 
         if (!tanggal) {
             return '-';
         }
 
-        const hasil = new Date(tanggal + 'T00:00:00');
+        const hasil = new Date(
+            /^\d{4}-\d{2}-\d{2}$/.test(tanggal)
+                ? `${tanggal}T00:00:00`
+                : tanggal
+        );
 
         if (Number.isNaN(hasil.getTime())) {
             return tanggal;
@@ -176,14 +187,16 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    // Menampilkan pesan error.
+    // =========================================================
+    // PESAN
+    // =========================================================
+
     function tampilkanPesan(teks) {
         pesan.textContent = teks;
         pesan.classList.remove('d-none');
     }
 
 
-    // Menyembunyikan pesan error.
     function sembunyikanPesan() {
         pesan.textContent = '';
         pesan.classList.add('d-none');
@@ -191,8 +204,154 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // =========================================================
+    // PREVIEW LAMPIRAN
+    // =========================================================
+
+    async function ambilFileLampiran(file) {
+
+        const url = `${API_URL}/${PERMINTAAN_ID}/lampiran/${file.id}`;
+
+        let response;
+
+        try {
+            response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+        } catch (error) {
+            throw new Error(`Gagal mengambil lampiran: ${error.message}`);
+        }
+
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
+
+            window.location.href = '/login';
+
+            throw new Error('Sesi berakhir. Silakan login kembali.');
+        }
+
+        if (!response.ok) {
+
+            let message = 'Gagal memuat lampiran.';
+
+            try {
+                const hasil = await response.json();
+                message = hasil.message || message;
+            } catch (error) {}
+
+            throw new Error(`HTTP ${response.status} - ${message}`);
+        }
+
+        return await response.blob();
+    }
+
+
+    async function muatPreviewLampiran(lampiran) {
+
+        for (const file of lampiran) {
+
+            const wadah = document.getElementById(
+                `preview-lampiran-${file.id}`
+            );
+
+            if (!wadah) {
+                continue;
+            }
+
+            try {
+
+                const blob = await ambilFileLampiran(file);
+                const blobUrl = URL.createObjectURL(blob);
+
+                objectUrls.push(blobUrl);
+
+                const tipe = blob.type || file.tipe || '';
+
+                if ([
+                    'image/jpeg',
+                    'image/png',
+                    'image/webp'
+                ].includes(tipe)) {
+
+                    wadah.innerHTML = `
+                        <a href="${blobUrl}" target="_blank" rel="noopener">
+                            <img
+                                src="${blobUrl}"
+                                alt="${escapeHTML(file.nama_file)}"
+                                class="img-thumbnail"
+                                style="
+                                    width: 180px;
+                                    height: 140px;
+                                    object-fit: cover;
+                                    cursor: zoom-in;
+                                "
+                            >
+                        </a>
+
+                        <div class="small text-muted mt-2">
+                            Klik gambar untuk melihat ukuran penuh.
+                        </div>
+                    `;
+
+                } else if (tipe === 'application/pdf') {
+
+                    wadah.innerHTML = `
+                        <div class="mt-3">
+
+                            <iframe
+                                src="${blobUrl}"
+                                title="${escapeHTML(file.nama_file)}"
+                                style="
+                                    width: 100%;
+                                    height: 500px;
+                                    border: 1px solid #dee2e6;
+                                    border-radius: 8px;
+                                "
+                            ></iframe>
+
+                            <a
+                                href="${blobUrl}"
+                                target="_blank"
+                                rel="noopener"
+                                class="btn btn-sm btn-outline-dark mt-2"
+                            >
+                                Buka PDF di tab baru
+                            </a>
+
+                        </div>
+                    `;
+
+                } else {
+
+                    wadah.innerHTML = `
+                        <a
+                            href="${blobUrl}"
+                            download="${escapeHTML(file.nama_file)}"
+                            class="btn btn-sm btn-outline-dark"
+                        >
+                            Unduh dokumen
+                        </a>
+                    `;
+                }
+
+            } catch (error) {
+
+                wadah.innerHTML = `
+                    <small class="text-danger">
+                        Gagal memuat preview:
+                        ${escapeHTML(error.message)}
+                    </small>
+                `;
+            }
+        }
+    }
+
+
+    // =========================================================
     // GET /api/permintaan/{id}
-    // Mengambil detail permintaan.
     // =========================================================
 
     async function muatDetail() {
@@ -207,9 +366,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
 
-            const hasil = await requestAPI(`${API_URL}/${PERMINTAAN_ID}`);
+            const hasil = await requestAPI(
+                `${API_URL}/${PERMINTAAN_ID}`
+            );
 
             permintaanAktif = hasil.data;
+
+            // Ambil developer aktif khusus admin.
+            await muatDataDeveloper();
 
             renderDetail(permintaanAktif);
 
@@ -218,6 +382,7 @@ document.addEventListener('DOMContentLoaded', function () {
             konten.innerHTML = `
                 <div class="text-center py-5">
                     <h5>Detail tidak dapat dimuat</h5>
+
                     <p class="text-muted">
                         ${escapeHTML(error.message)}
                     </p>
@@ -254,63 +419,95 @@ document.addEventListener('DOMContentLoaded', function () {
             <!-- INFORMASI UTAMA -->
 
             <div class="mb-4">
+
                 <div class="label-kecil mb-1">
                     Nomor permintaan
                 </div>
 
                 <h4>${escapeHTML(data.nomor)}</h4>
+
             </div>
 
             <div class="row g-3 mb-4">
 
                 <div class="col-md-8">
-                    <div class="label-kecil mb-1">Judul permintaan</div>
+                    <div class="label-kecil mb-1">
+                        Judul permintaan
+                    </div>
+
                     <div class="fw-semibold">
                         ${escapeHTML(data.judul)}
                     </div>
                 </div>
 
                 <div class="col-md-4">
-                    <div class="label-kecil mb-1">Status</div>
+                    <div class="label-kecil mb-1">
+                        Status
+                    </div>
+
                     <span class="badge text-bg-light border">
                         ${escapeHTML(data.status)}
                     </span>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">Jenis permintaan</div>
-                    <div>${escapeHTML(data.jenis)}</div>
+                    <div class="label-kecil mb-1">
+                        Jenis permintaan
+                    </div>
+
+                    <div>
+                        ${escapeHTML(data.jenis)}
+                    </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">Prioritas</div>
-                    <div>${escapeHTML(data.prioritas || '-')}</div>
+                    <div class="label-kecil mb-1">
+                        Prioritas
+                    </div>
+
+                    <div>
+                        ${escapeHTML(data.prioritas || '-')}
+                    </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">Perangkat daerah</div>
+                    <div class="label-kecil mb-1">
+                        Perangkat daerah
+                    </div>
+
                     <div>
                         ${escapeHTML(data.perangkat_daerah?.nama ?? '-')}
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">Pemohon</div>
+                    <div class="label-kecil mb-1">
+                        Pemohon
+                    </div>
+
                     <div>
                         ${escapeHTML(data.pemohon?.nama ?? '-')}
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">Developer</div>
+                    <div class="label-kecil mb-1">
+                        Developer
+                    </div>
+
                     <div>
                         ${escapeHTML(data.developer?.nama ?? '-')}
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">Target tanggal</div>
-                    <div>${formatTanggal(data.target_tanggal)}</div>
+                    <div class="label-kecil mb-1">
+                        Target tanggal
+                    </div>
+
+                    <div>
+                        ${formatTanggal(data.target_tanggal)}
+                    </div>
                 </div>
 
             </div>
@@ -320,10 +517,15 @@ document.addEventListener('DOMContentLoaded', function () {
             <!-- DESKRIPSI -->
 
             <div class="mb-4">
-                <h6 class="mb-2">Deskripsi</h6>
+
+                <h6 class="mb-2">
+                    Deskripsi
+                </h6>
 
                 <div style="white-space: pre-wrap;">${escapeHTML(data.deskripsi)}</div>
+
             </div>
+
         `;
 
 
@@ -335,7 +537,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
             html += `
                 <div class="alert alert-warning">
-                    <strong>Alasan penolakan:</strong><br>
+                    <strong>Alasan penolakan:</strong>
+                    <br>
                     ${escapeHTML(data.alasan_penolakan)}
                 </div>
             `;
@@ -350,37 +553,54 @@ document.addEventListener('DOMContentLoaded', function () {
             <hr>
 
             <div class="mb-4">
-                <h6 class="mb-3">Lampiran dokumen</h6>
+
+                <h6 class="mb-3">
+                    Lampiran dokumen
+                </h6>
         `;
 
         if (lampiran.length > 0) {
 
             html += `
-                <div class="list-group mb-3">
+                <div class="row g-3">
 
                     ${lampiran.map(function (file) {
 
                         return `
-                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div class="col-12">
 
-                                <div>
+                                <div class="border rounded p-3">
+
                                     <div class="fw-semibold">
                                         ${escapeHTML(file.nama_file)}
                                     </div>
 
                                     <small class="text-muted">
-                                        Tahap: ${escapeHTML(file.tahap || '-')}
-                                        &bull;
-                                        ${escapeHTML(file.tipe || '-')}
-                                    </small>
-                                </div>
+                                        Tahap:
+                                        ${escapeHTML(file.tahap || '-')}
 
-                                <small class="text-muted">
-                                    ${file.ukuran
-                                        ? (Number(file.ukuran) / 1024).toFixed(1) + ' KB'
-                                        : '-'
-                                    }
-                                </small>
+                                        &bull;
+
+                                        ${escapeHTML(file.tipe || '-')}
+
+                                        &bull;
+
+                                        ${file.ukuran
+                                            ? (Number(file.ukuran) / 1024).toFixed(1) + ' KB'
+                                            : '-'
+                                        }
+                                    </small>
+
+                                    <div
+                                        id="preview-lampiran-${Number(file.id)}"
+                                        class="mt-3"
+                                    >
+                                        <div class="text-muted small">
+                                            Memuat preview...
+                                        </div>
+                                    </div>
+
+                                </div>
 
                             </div>
                         `;
@@ -404,7 +624,8 @@ document.addEventListener('DOMContentLoaded', function () {
         html += `
                 <form id="form-lampiran" enctype="multipart/form-data">
 
-                    <div class="mb-3">
+                    <div class="mb-3 mt-3">
+
                         <label for="file-lampiran" class="form-label">
                             Tambahkan lampiran
                         </label>
@@ -423,9 +644,13 @@ document.addEventListener('DOMContentLoaded', function () {
                             Format JPG, PNG, WEBP, PDF, DOCX, XLSX.
                             Maksimal 5 MB per file.
                         </div>
+
                     </div>
 
-                    <div id="pesan-lampiran" class="alert alert-danger d-none"></div>
+                    <div
+                        id="pesan-lampiran"
+                        class="alert alert-danger d-none"
+                    ></div>
 
                     <button
                         type="submit"
@@ -448,13 +673,16 @@ document.addEventListener('DOMContentLoaded', function () {
         html += `
             <hr>
 
-            <h6 class="mb-3">Riwayat status</h6>
+            <h6 class="mb-3">
+                Riwayat status
+            </h6>
         `;
 
         if (riwayat.length > 0) {
 
             html += `
                 <div class="table-responsive">
+
                     <table class="table table-sm">
 
                         <thead>
@@ -500,6 +728,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         </tbody>
 
                     </table>
+
                 </div>
             `;
 
@@ -522,18 +751,27 @@ document.addEventListener('DOMContentLoaded', function () {
             html += `
                 <hr>
 
-                <h6 class="mb-3">Ubah status permintaan</h6>
+                <h6 class="mb-3">
+                    Ubah status permintaan
+                </h6>
 
                 <form id="form-status">
 
                     <div class="mb-3">
+
                         <label for="status-baru" class="form-label">
                             Status tujuan
                         </label>
 
-                        <select id="status-baru" class="form-select" required>
+                        <select
+                            id="status-baru"
+                            class="form-select"
+                            required
+                        >
 
-                            <option value="">Pilih status</option>
+                            <option value="">
+                                Pilih status
+                            </option>
 
                             ${pilihanStatus.map(function (status) {
 
@@ -546,9 +784,63 @@ document.addEventListener('DOMContentLoaded', function () {
                             }).join('')}
 
                         </select>
+
                     </div>
 
+                    ${bolehPilihDeveloper ? `
+
+                        <div class="mb-3">
+
+                            <label for="developer-id" class="form-label">
+                                Pilih developer
+                            </label>
+
+                            <select
+                                id="developer-id"
+                                class="form-select"
+                                ${gagalMemuatDeveloper ? 'disabled' : ''}
+                            >
+
+                                <option value="">
+                                    Tidak ada developer dipilih
+                                </option>
+
+                                ${daftarDeveloper.map(function (developer) {
+
+                                    return `
+                                        <option
+                                            value="${Number(developer.id)}"
+                                            ${Number(data.developer?.id) === Number(developer.id) ? 'selected' : ''}
+                                        >
+                                            ${escapeHTML(developer.nama)}
+                                        </option>
+                                    `;
+
+                                }).join('')}
+
+                            </select>
+
+                            ${
+                                gagalMemuatDeveloper
+                                    ? `
+                                        <div class="form-text text-danger">
+                                            Gagal memuat data developer.
+                                            Silakan muat ulang halaman.
+                                        </div>
+                                    `
+                                    : `
+                                        <div class="form-text">
+                                            Pilih developer yang akan menangani permintaan ini.
+                                        </div>
+                                    `
+                            }
+
+                        </div>
+
+                    ` : ''}
+
                     <div class="mb-3">
+
                         <label for="catatan-status" class="form-label">
                             Catatan
                         </label>
@@ -559,14 +851,19 @@ document.addEventListener('DOMContentLoaded', function () {
                             rows="3"
                             placeholder="Catatan perubahan status (jika diperlukan)"
                         ></textarea>
+
                     </div>
 
-                    <div id="pesan-status" class="alert alert-danger d-none"></div>
+                    <div
+                        id="pesan-status"
+                        class="alert alert-danger d-none"
+                    ></div>
 
                     <button
                         type="submit"
                         id="btn-ubah-status"
                         class="btn btn-dark"
+                        ${bolehPilihDeveloper && gagalMemuatDeveloper ? 'disabled' : ''}
                     >
                         Simpan perubahan status
                     </button>
@@ -575,7 +872,17 @@ document.addEventListener('DOMContentLoaded', function () {
             `;
         }
 
+
+        // =====================================================
+        // TAMPILKAN HTML DAN MUAT PREVIEW
+        // =====================================================
+
+        bersihkanObjectUrls();
+
         konten.innerHTML = html;
+
+        muatPreviewLampiran(lampiran);
+
     }
 
 
@@ -625,7 +932,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             );
 
-            // Ambil ulang detail agar lampiran terbaru tampil.
             await muatDetail();
 
         } catch (error) {
@@ -641,7 +947,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // =========================================================
     // PATCH /api/permintaan/{id}/status
-    // Mengubah status permintaan.
+    // Mengubah status dan mengirim developer_id.
     // =========================================================
 
     async function ubahStatus(event) {
@@ -655,11 +961,23 @@ document.addEventListener('DOMContentLoaded', function () {
         const statusBaru = document.getElementById('status-baru').value;
         const catatan = document.getElementById('catatan-status').value;
 
+        const developerElement = document.getElementById('developer-id');
+
+        const developerId = developerElement
+            ? developerElement.value
+            : null;
+
         const tombol = document.getElementById('btn-ubah-status');
         const pesanStatus = document.getElementById('pesan-status');
 
         if (!statusBaru) {
             pesanStatus.textContent = 'Pilih status tujuan terlebih dahulu.';
+            pesanStatus.classList.remove('d-none');
+            return;
+        }
+
+        if (bolehPilihDeveloper && gagalMemuatDeveloper) {
+            pesanStatus.textContent = 'Data developer belum berhasil dimuat.';
             pesanStatus.classList.remove('d-none');
             return;
         }
@@ -677,12 +995,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     method: 'PATCH',
                     body: JSON.stringify({
                         status: statusBaru,
-                        catatan: catatan
+                        catatan: catatan,
+                        developer_id: developerId || null
                     })
                 }
             );
 
-            // Muat ulang detail untuk menampilkan status dan riwayat terbaru.
             await muatDetail();
 
         } catch (error) {
@@ -700,7 +1018,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // EVENT LISTENERS
     // =========================================================
 
-    // Event delegation karena form dibuat secara dinamis.
     konten.addEventListener('submit', function (event) {
 
         if (event.target.id === 'form-lampiran') {
@@ -724,3 +1041,4 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?= $this->endSection() ?>
+```

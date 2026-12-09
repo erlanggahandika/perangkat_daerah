@@ -59,6 +59,24 @@ class AuthController extends ApiBaseController
         }
     }
 
+    public function dataDeveloper()
+    {
+        try {
+           $data = $this->authService->getDataDeveloper();
+
+           return $this->sukses(
+              $data,
+              'data debveloper berhasil diambil'
+           );
+        } catch (Throwable $e) {
+            log_message('error', '[AuthController::dataDeveloper] ' . $e->getMessage());
+            return $this->gagal(
+                'Gagal mengambil data developer',
+                400
+            );
+        }
+    }
+
     // POST /api/logout
     public function logout()
     {

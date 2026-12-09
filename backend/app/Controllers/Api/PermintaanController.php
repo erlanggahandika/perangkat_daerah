@@ -8,6 +8,7 @@ use App\Exceptions\InvalidTransitionException;
 use App\Exceptions\ValidationException;
 use App\Libraries\CurrentUser;
 use App\Services\PermintaanService;
+use App\Models\LampiranModel;
 use App\Services\LampiranService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Throwable;
@@ -414,11 +415,23 @@ public function lihatLampiran(int $permintaanId, int $lampiranId)
         'image/png',
         'image/webp',
         'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     ];
 
     if (! in_array($mime, $allowedPreview, true)) {
         return $this->gagal('Tipe file tidak mendukung preview', 415);
     }
+
+    $inline = in_array($mime, [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+    ], true);
+
+    $disposition = $inline ? 'inline' : 'attachment';
+
 
     // Kirim file agar dapat ditampilkan langsung di browser.
     return $this->response

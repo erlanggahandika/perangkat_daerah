@@ -15,10 +15,6 @@ $routes->get('login', 'Web\AuthController::form');
 //halaman permintaan
 $routes->get('/permintaan', 'Web\PermintaanController::index'); //base permintaan
 $routes->get('permintaan/(:num)', 'Web\PermintaanController::detail/$1'); //permintaan dtail
-$routes->get(
-    'permintaan/(:num)/lampiran/(:num)',
-    'PermintaanController::lihatLampiran/$1/$2'
-); //preview gambar parameter id permintaan + id lampiran
 
 // -----------------------------------------------------------------------------
 // API Routes
@@ -38,7 +34,11 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
         $routes->get('permintaan/(:num)', 'PermintaanController::show/$1');
 
         // Lampiran: unggah (semua peran yang berhak melihat permintaannya)
-    $routes->post('permintaan/(:num)/lampiran', 'PermintaanController::uploadLampiran/$1');
+        $routes->post('permintaan/(:num)/lampiran', 'PermintaanController::uploadLampiran/$1');
+        $routes->get(
+        'permintaan/(:num)/lampiran/(:num)',
+        'PermintaanController::lihatLampiran/$1/$2'
+         ); //preview gambar parameter id permintaan + id lampiran
 
         // Permintaan - Operator Only
         $routes->post('permintaan', 'PermintaanController::store', [
@@ -47,6 +47,11 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
 
         // Permintaan Status - Admin and Developer
         $routes->patch('permintaan/(:num)/status', 'PermintaanController::updateStatus/$1', [
+            'filter' => 'role:admin,developer',
+        ]);
+
+        //ambil dataa developer untuk select kebutuhan update status
+        $routes->get('getdeveloper', 'AuthController::dataDeveloper', [
             'filter' => 'role:admin,developer',
         ]);
     });
