@@ -25,12 +25,12 @@ class PermintaanController extends BaseController
      * GET /login
      * Menampilkan halaman login.
      */
-    public function detail($id)
+     public function detail($id)
     {
         return view('permintaan/detail', [
             'halaman' => 'permintaan',
             'judul'   => 'Detail Permintaan',
-            'id'      => $id,
+            'id'      => (int) $id,
         ]);
     }
     

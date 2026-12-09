@@ -14,7 +14,11 @@ $routes->get('login', 'Web\AuthController::form');
 
 //halaman permintaan
 $routes->get('/permintaan', 'Web\PermintaanController::index'); //base permintaan
-$routes->get('permintaan/(:num)', 'PermintaanController::detail/$1'); //permintaan dtail
+$routes->get('permintaan/(:num)', 'Web\PermintaanController::detail/$1'); //permintaan dtail
+$routes->get(
+    'permintaan/(:num)/lampiran/(:num)',
+    'PermintaanController::lihatLampiran/$1/$2'
+); //preview gambar parameter id permintaan + id lampiran
 
 // -----------------------------------------------------------------------------
 // API Routes
