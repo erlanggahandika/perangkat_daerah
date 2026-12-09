@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class LampiranModel extends Model
 {
-    protected $table            = 'lampirans';
+    protected $table            = 'lampiran';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
