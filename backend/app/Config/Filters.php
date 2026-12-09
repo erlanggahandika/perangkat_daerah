@@ -78,7 +78,11 @@ class Filters extends BaseFilters
             'csrf' => ['except' => ['api/*']], // API memakai Bearer token, bukan sesi
         ],
         'after' => [
-            'toolbar',
+            'toolbar' => [
+                'except' => [
+                    'api/*',
+                ],
+            ],
             'secureheaders',
         ],
     ];

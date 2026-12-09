@@ -30,6 +30,9 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
         $routes->get('permintaan', 'PermintaanController::index');
         $routes->get('permintaan/(:num)', 'PermintaanController::show/$1');
 
+        // Lampiran: unggah (semua peran yang berhak melihat permintaannya)
+    $routes->post('permintaan/(:num)/lampiran', 'PermintaanController::uploadLampiran/$1');
+
         // Permintaan - Operator Only
         $routes->post('permintaan', 'PermintaanController::store', [
             'filter' => 'role:operator',

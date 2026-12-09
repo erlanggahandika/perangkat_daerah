@@ -40,7 +40,7 @@ class LampiranService
             return [];
         }
 
-        $folder = WRITEPATH . 'uploads/';
+        $folder = WRITEPATH . 'uploads/lampiran/';
 
         if (! is_dir($folder) && ! mkdir($folder, 0750, true) && ! is_dir($folder)) {
             throw new RuntimeException('Gagal membuat direktori upload');

@@ -8,6 +8,7 @@ use App\Exceptions\InvalidTransitionException;
 use App\Exceptions\ValidationException;
 use App\Libraries\CurrentUser;
 use App\Services\PermintaanService;
+use App\Services\LampiranService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Throwable;
 
@@ -18,6 +19,13 @@ class PermintaanController extends BaseController
     private function svc(): PermintaanService
     {
         return $this->svc ??= new PermintaanService();
+    }
+
+    private ?LampiranService $lampiranSvc = null;
+
+    private function lampiranSvc(): LampiranService
+    {
+        return $this->lampiranSvc ??= new LampiranService();
     }
 
     /**
@@ -116,6 +124,50 @@ class PermintaanController extends BaseController
                 'total'    => $total,
             ]
         );
+    }
+
+    /**
+ * POST /api/permintaan/{id}/lampiran
+ * Mengunggah lampiran pada tahapan permintaan yang sedang berlangsung.
+ */
+public function uploadLampiran($id = null)
+{
+    $user = CurrentUser::user();
+
+    $p = $this->svc()->detail((int) $id);
+
+    if (! $p) {
+        return $this->gagal('Permintaan tidak ditemukan', 404);
+    }
+
+    if (! $this->svc()->bolehLihat($p, $user)) {
+        return $this->gagal('Anda tidak berhak mengakses data ini', 403);
+    }
+
+    // Tahap ditentukan server, bukan dari input pengguna.
+    $tahap = $p['status'];
+
+    $files = $this->request->getFileMultiple('lampiran') ?? [];
+
+    if (empty($files)) {
+        throw new ValidationException([
+            'lampiran' => ['Pilih minimal satu file untuk diunggah'],
+        ]);
+    }
+
+    $hasil = $this->lampiranSvc()->unggahBanyak(
+        (int) $id,
+        $files,
+        $tahap,
+        (int) $user['id']
+    );
+
+    return $this->sukses(
+        $hasil,
+        'Lampiran berhasil diunggah',
+        null,
+        201
+    );
     }
 
     /**
@@ -269,6 +321,21 @@ class PermintaanController extends BaseController
                 'catatan'     => $r['catatan'],
                 'waktu'       => $this->iso($r['waktu']),
             ], $p['riwayat_status']),
+
+            'lampiran' => array_map(
+                static fn ($file) => [
+                    'id'        => (int) $file['id'],
+                    'nama_file' => $file['nama_file'],
+                    'ukuran'    => (int) $file['ukuran'],
+                    'tipe'      => $file['tipe'],
+                    'tahap'     => $file['tahap'],
+                    'user_id'   => $file['user_id']
+                        ? (int) $file['user_id']
+                        : null,
+                    'created_at' => $file['created_at'],
+                ],
+                $this->lampiranSvc()->daftar((int) $p['id'])
+            ),
         ];
     }
 

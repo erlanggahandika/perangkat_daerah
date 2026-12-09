@@ -74,21 +74,32 @@
 </div>
 
 
-<!-- Modal tambah permintaan -->
+<!-- =========================================================
+     MODAL TAMBAH PERMINTAAN
+========================================================= -->
+
 <div class="modal fade" id="modal-tambah" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
 
             <div class="modal-header">
                 <h5 class="modal-title">Buat permintaan baru</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
             </div>
 
             <form id="form-tambah">
                 <div class="modal-body">
 
                     <div class="mb-3">
-                        <label for="tambah-judul" class="form-label">Judul permintaan</label>
+                        <label for="tambah-judul" class="form-label">
+                            Judul permintaan
+                        </label>
+
                         <input
                             type="text"
                             id="tambah-judul"
@@ -101,8 +112,16 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="tambah-jenis" class="form-label">Jenis permintaan</label>
-                        <select id="tambah-jenis" name="jenis" class="form-select" required>
+                        <label for="tambah-jenis" class="form-label">
+                            Jenis permintaan
+                        </label>
+
+                        <select
+                            id="tambah-jenis"
+                            name="jenis"
+                            class="form-select"
+                            required
+                        >
                             <option value="">Pilih jenis permintaan</option>
                             <option value="aplikasi_baru">Aplikasi baru</option>
                             <option value="pengembangan_fitur">Pengembangan fitur</option>
@@ -111,7 +130,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="tambah-deskripsi" class="form-label">Deskripsi</label>
+                        <label for="tambah-deskripsi" class="form-label">
+                            Deskripsi
+                        </label>
+
                         <textarea
                             id="tambah-deskripsi"
                             name="deskripsi"
@@ -123,7 +145,10 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="tambah-target" class="form-label">Target tanggal</label>
+                        <label for="tambah-target" class="form-label">
+                            Target tanggal
+                        </label>
+
                         <input
                             type="date"
                             id="tambah-target"
@@ -132,16 +157,45 @@
                         >
                     </div>
 
+                    <!-- Upload lampiran saat membuat permintaan -->
+                    <div class="mb-3">
+                        <label for="tambah-lampiran" class="form-label">
+                            Lampiran dokumen
+                        </label>
+
+                        <input
+                            type="file"
+                            id="tambah-lampiran"
+                            name="lampiran[]"
+                            class="form-control"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx"
+                            multiple
+                        >
+
+                        <div class="form-text">
+                            Format JPG, PNG, WEBP, PDF, DOCX, XLSX.
+                            Maksimal 5 MB per file.
+                        </div>
+                    </div>
+
                     <div id="pesan-tambah" class="alert alert-danger d-none"></div>
 
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal"
+                    >
                         Batal
                     </button>
 
-                    <button type="submit" id="btn-simpan" class="btn btn-dark">
+                    <button
+                        type="submit"
+                        id="btn-simpan"
+                        class="btn btn-dark"
+                    >
                         Simpan permintaan
                     </button>
                 </div>
@@ -152,14 +206,22 @@
 </div>
 
 
-<!-- Modal detail permintaan -->
+<!-- =========================================================
+     MODAL DETAIL PERMINTAAN
+========================================================= -->
+
 <div class="modal fade" id="modal-detail" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
 
             <div class="modal-header">
                 <h5 class="modal-title">Detail permintaan</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                ></button>
             </div>
 
             <div class="modal-body" id="konten-detail">
@@ -167,7 +229,11 @@
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    data-bs-dismiss="modal"
+                >
                     Tutup
                 </button>
             </div>
@@ -247,7 +313,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('info-pengguna').textContent =
         `${pengguna.nama || pengguna.username} • ${peran}`;
 
-
     // Tampilkan tombol tambah hanya untuk operator.
     if (bolehTambah) {
         tombolTambah.classList.remove('d-none');
@@ -273,43 +338,78 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // Mengirim request ke API dengan Bearer Token.
-    async function requestAPI(url, options = {}) {
+    // Mendukung JSON dan FormData.
+     async function requestAPI(url, options = {}) {
+    const headers = {
+        'Accept': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        ...(options.headers || {})
+    };
 
-        const konfigurasi = {
+    if (options.body && !(options.body instanceof FormData)) {
+        headers['Content-Type'] = 'application/json';
+    }
+
+    let response;
+
+    try {
+        response = await fetch(url, {
             ...options,
-            headers: {
-                'Accept': 'application/json',
-                'Authorization': `Bearer ${token}`,
-                ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-                ...(options.headers || {})
-            }
-        };
+            headers
+        });
+    } catch (error) {
+        throw new Error(`Gagal menghubungi server: ${error.message}`);
+    }
 
-        const response = await fetch(url, konfigurasi);
+    const responseText = await response.text();
 
-        let hasil;
+    let hasil;
 
-        try {
-            hasil = await response.json();
-        } catch (error) {
-            throw new Error('Respons server tidak valid');
+    try {
+        hasil = JSON.parse(responseText);
+    } catch (error) {
+        console.error('Respons asli server:', responseText);
+
+        throw new Error(
+            `HTTP ${response.status} - Respons server bukan JSON:\n${responseText || '(Respons kosong)'}`
+        );
+    }
+
+    if (response.status === 401) {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+
+        throw new Error('Sesi berakhir. Silakan login kembali.');
+    }
+
+    if (!response.ok || hasil.success !== true) {
+        throw new Error(
+            `HTTP ${response.status} - ${hasil.message || 'Terjadi kesalahan pada server'}`
+        );
+    }
+
+    return hasil;
+}
+
+
+    // Mengunggah satu atau beberapa file lampiran.
+    async function unggahLampiran(id, files) {
+
+        if (!files || files.length === 0) {
+            return null;
         }
 
-        // Token tidak valid atau sudah kedaluwarsa.
-        if (response.status === 401) {
-            localStorage.removeItem('access_token');
-            localStorage.removeItem('user');
+        const formData = new FormData();
 
-            window.location.href = '/login';
+        Array.from(files).forEach(function (file) {
+            formData.append('lampiran[]', file);
+        });
 
-            throw new Error('Sesi berakhir. Silakan login kembali.');
-        }
-
-        if (!response.ok || hasil.success !== true) {
-            throw new Error(hasil.message || 'Terjadi kesalahan pada server');
-        }
-
-        return hasil;
+        return await requestAPI(`${API_URL}/${id}/lampiran`, {
+            method: 'POST',
+            body: formData
+        });
     }
 
 
@@ -515,6 +615,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const konten = document.getElementById('konten-detail');
 
         const riwayat = data.riwayat_status || [];
+        const lampiran = data.lampiran || [];
 
         const pilihanStatus = [
             'diajukan',
@@ -537,6 +638,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
 
             <div class="row g-3 mb-3">
+
                 <div class="col-md-6">
                     <div class="label-kecil mb-1">Jenis</div>
                     <div>${escapeHTML(data.jenis)}</div>
@@ -571,6 +673,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="label-kecil mb-1">Developer</div>
                     <div>${escapeHTML(data.developer?.nama ?? '-')}</div>
                 </div>
+
             </div>
 
             <hr>
@@ -593,7 +696,109 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
 
-        // Riwayat perubahan status.
+        // =====================================================
+        // DAFTAR LAMPIRAN
+        // =====================================================
+
+        html += `
+            <hr>
+
+            <div class="mb-3">
+                <h6 class="mb-3">Lampiran dokumen</h6>
+        `;
+
+        if (lampiran.length > 0) {
+
+            html += `
+                <div class="list-group mb-3">
+
+                    ${lampiran.map(function (file) {
+
+                        return `
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+
+                                <div>
+                                    <div class="fw-semibold">
+                                        ${escapeHTML(file.nama_file)}
+                                    </div>
+
+                                    <small class="text-muted">
+                                        Tahap: ${escapeHTML(file.tahap || '-')}
+                                        &bull;
+                                        ${escapeHTML(file.tipe || '-')}
+                                    </small>
+                                </div>
+
+                                <small class="text-muted">
+                                    ${file.ukuran
+                                        ? (Number(file.ukuran) / 1024).toFixed(1) + ' KB'
+                                        : '-'
+                                    }
+                                </small>
+
+                            </div>
+                        `;
+
+                    }).join('')}
+
+                </div>
+            `;
+
+        } else {
+
+            html += `
+                <p class="text-muted">
+                    Belum ada lampiran.
+                </p>
+            `;
+        }
+
+
+        // Form upload lampiran.
+        html += `
+                <form id="form-lampiran" enctype="multipart/form-data">
+
+                    <div class="mb-3">
+                        <label for="file-lampiran" class="form-label">
+                            Tambahkan lampiran
+                        </label>
+
+                        <input
+                            type="file"
+                            id="file-lampiran"
+                            name="lampiran[]"
+                            class="form-control"
+                            accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx"
+                            multiple
+                            required
+                        >
+
+                        <div class="form-text">
+                            Format JPG, PNG, WEBP, PDF, DOCX, XLSX.
+                            Maksimal 5 MB per file.
+                        </div>
+                    </div>
+
+                    <div id="pesan-lampiran" class="alert alert-danger d-none"></div>
+
+                    <button
+                        type="submit"
+                        id="btn-upload-lampiran"
+                        class="btn btn-outline-dark"
+                    >
+                        Unggah lampiran
+                    </button>
+
+                </form>
+
+            </div>
+        `;
+
+
+        // =====================================================
+        // RIWAYAT PERUBAHAN STATUS
+        // =====================================================
+
         html += `
             <hr>
 
@@ -605,6 +810,7 @@ document.addEventListener('DOMContentLoaded', function () {
             html += `
                 <div class="table-responsive">
                     <table class="table table-sm">
+
                         <thead>
                             <tr>
                                 <th>Dari</th>
@@ -616,7 +822,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         </thead>
 
                         <tbody>
+
                             ${riwayat.map(function (item) {
+
                                 return `
                                     <tr>
                                         <td>${escapeHTML(item.status_dari || '-')}</td>
@@ -626,8 +834,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <td>${escapeHTML(item.waktu || '-')}</td>
                                     </tr>
                                 `;
+
                             }).join('')}
+
                         </tbody>
+
                     </table>
                 </div>
             `;
@@ -642,7 +853,10 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
 
-        // Form perubahan status hanya untuk admin dan developer.
+        // =====================================================
+        // FORM PERUBAHAN STATUS
+        // =====================================================
+
         if (bolehUbahStatus) {
 
             html += `
@@ -658,15 +872,19 @@ document.addEventListener('DOMContentLoaded', function () {
                         </label>
 
                         <select id="status-baru" class="form-select" required>
+
                             <option value="">Pilih status</option>
 
                             ${pilihanStatus.map(function (status) {
+
                                 return `
                                     <option value="${status}">
                                         ${status}
                                     </option>
                                 `;
+
                             }).join('')}
+
                         </select>
                     </div>
 
@@ -685,7 +903,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
                     <div id="pesan-status" class="alert alert-danger d-none"></div>
 
-                    <button type="submit" id="btn-ubah-status" class="btn btn-dark">
+                    <button
+                        type="submit"
+                        id="btn-ubah-status"
+                        class="btn btn-dark"
+                    >
                         Simpan perubahan status
                     </button>
 
@@ -711,11 +933,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const statusBaru = document.getElementById('status-baru').value;
-
         const catatan = document.getElementById('catatan-status').value;
 
         const tombol = document.getElementById('btn-ubah-status');
-
         const pesanStatus = document.getElementById('pesan-status');
 
         if (!statusBaru) {
@@ -769,8 +989,10 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
 
         const tombol = document.getElementById('btn-simpan');
-
         const pesanTambah = document.getElementById('pesan-tambah');
+
+        const inputLampiran = document.getElementById('tambah-lampiran');
+        const files = inputLampiran.files;
 
         const data = {
             judul: document.getElementById('tambah-judul').value.trim(),
@@ -786,17 +1008,39 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
 
-            await requestAPI(API_URL, {
+            // 1. Buat permintaan terlebih dahulu.
+            const hasil = await requestAPI(API_URL, {
                 method: 'POST',
                 body: JSON.stringify(data)
             });
 
+            const permintaanId = hasil.data.id;
+
+            // 2. Upload lampiran jika ada.
+            if (files.length > 0) {
+
+                try {
+
+                    await unggahLampiran(permintaanId, files);
+
+                } catch (error) {
+
+                    // Permintaan tetap tersimpan meskipun upload gagal.
+                    tampilkanPesan(
+                        `Permintaan berhasil dibuat, tetapi lampiran gagal diunggah: ${error.message}`
+                    );
+                }
+            }
+
+            // 3. Bersihkan form.
             formTambah.reset();
 
+            // 4. Tutup modal.
             bootstrap.Modal
                 .getOrCreateInstance(document.getElementById('modal-tambah'))
                 .hide();
 
+            // 5. Muat ulang daftar.
             halaman = 1;
 
             await muatPermintaan();
@@ -815,6 +1059,63 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // =========================================================
+    // POST /api/permintaan/{id}/lampiran
+    // Upload lampiran melalui modal detail.
+    // =========================================================
+
+    async function uploadLampiranDetail(event) {
+
+        event.preventDefault();
+
+        if (!permintaanAktif) {
+            return;
+        }
+
+        const inputFile = document.getElementById('file-lampiran');
+        const tombol = document.getElementById('btn-upload-lampiran');
+        const pesanLampiran = document.getElementById('pesan-lampiran');
+
+        const files = inputFile.files;
+
+        if (!files.length) {
+            pesanLampiran.textContent = 'Pilih file terlebih dahulu.';
+            pesanLampiran.classList.remove('d-none');
+            return;
+        }
+
+        tombol.disabled = true;
+        tombol.textContent = 'Mengunggah...';
+
+        pesanLampiran.classList.add('d-none');
+
+        try {
+
+            // Upload file.
+            await unggahLampiran(permintaanAktif.id, files);
+
+            // Ambil ulang detail untuk memperbarui daftar lampiran.
+            const hasil = await requestAPI(
+                `${API_URL}/${permintaanAktif.id}`
+            );
+
+            permintaanAktif = hasil.data;
+
+            renderDetail(permintaanAktif);
+
+            await muatPermintaan();
+
+        } catch (error) {
+
+            pesanLampiran.textContent = error.message;
+            pesanLampiran.classList.remove('d-none');
+
+            tombol.disabled = false;
+            tombol.textContent = 'Unggah lampiran';
+        }
+    }
+
+
+    // =========================================================
     // EVENT LISTENERS
     // =========================================================
 
@@ -827,15 +1128,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Pagination sebelumnya.
     tombolSebelum.addEventListener('click', function () {
+
         if (halaman > 1) {
             halaman--;
             muatPermintaan();
         }
+
     });
 
 
     // Pagination berikutnya.
     tombolBerikut.addEventListener('click', function () {
+
         const totalHalaman = Math.max(
             1,
             Math.ceil(totalData / perHalaman)
@@ -845,6 +1149,7 @@ document.addEventListener('DOMContentLoaded', function () {
             halaman++;
             muatPermintaan();
         }
+
     });
 
 
@@ -875,9 +1180,21 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
+    // Submit form upload lampiran.
+    document.getElementById('konten-detail').addEventListener('submit', function (event) {
+
+        if (event.target.id === 'form-lampiran') {
+            uploadLampiranDetail(event);
+        }
+
+    });
+
+
     // Bersihkan pesan saat modal tambah dibuka.
     document.getElementById('modal-tambah').addEventListener('show.bs.modal', function () {
+
         document.getElementById('pesan-tambah').classList.add('d-none');
+
     });
 
 

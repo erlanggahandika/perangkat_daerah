@@ -19,6 +19,8 @@ class LampiranModel extends Model
             'ukuran'       , // byte
             'tipe'         , // MIME
             'created_at'   ,
+            'tahap',
+            'user_id',
     ];
 
     protected bool $allowEmptyInserts = false;
