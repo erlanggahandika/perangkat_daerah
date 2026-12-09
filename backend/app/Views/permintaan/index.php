@@ -559,17 +559,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 <div class="col-md-6">
                     <div class="label-kecil mb-1">Perangkat daerah</div>
-                    <div>${escapeHTML(data.perangkat_daerah)}</div>
+                    <div>${escapeHTML(data.perangkat_daerah?.nama ?? '-')}</div>
                 </div>
 
                 <div class="col-md-6">
                     <div class="label-kecil mb-1">Pemohon</div>
-                    <div>${escapeHTML(data.pemohon || '-')}</div>
+                    <div>${escapeHTML(data.pemohon?.nama ?? '-')}</div>
                 </div>
 
                 <div class="col-md-6">
                     <div class="label-kecil mb-1">Developer</div>
-                    <div>${escapeHTML(data.developer || '-')}</div>
+                    <div>${escapeHTML(data.developer?.nama ?? '-')}</div>
                 </div>
             </div>
 
@@ -623,7 +623,15 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <td>${escapeHTML(item.status_ke)}</td>
                                         <td>${escapeHTML(item.oleh || '-')}</td>
                                         <td>${escapeHTML(item.catatan || '-')}</td>
-                                        <td>${escapeHTML(item.waktu || '-')}</td>
+                                        <td>${item.waktu ? new Date(item.waktu.replace(' ', 'T') + '+00:00').toLocaleString('id-ID', {
+                                            timeZone: 'Asia/Jakarta',
+                                            day: '2-digit',
+                                            month: 'long',
+                                            year: 'numeric',
+                                            hour: '2-digit',
+                                            minute: '2-digit',
+                                            second: '2-digit'
+                                        }) : '-'}</td>
                                     </tr>
                                 `;
                             }).join('')}

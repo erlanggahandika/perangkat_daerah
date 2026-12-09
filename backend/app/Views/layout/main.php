@@ -32,34 +32,49 @@
     </main>
     <script src="/assets/vendor/jquery.min.js"></script>
     <script src="/assets/js/app.js"></script>
-    <?php if (($halaman ?? '') !== 'login'): ?>
+<?php if (($halaman ?? '') !== 'login'): ?>
 <script>
-    document.getElementById('keluar-woi')?.addEventListener('click', async function () {
-        const tombol = this;
+document.addEventListener('DOMContentLoaded', function () {
+    const tombol = document.getElementById('keluar-woi');
+
+    if (!tombol) {
+        console.error('Tombol logout tidak ditemukan!');
+        return;
+    }
+
+    tombol.addEventListener('click', async function () {
         const token = localStorage.getItem('access_token');
+
+        console.log('Tombol logout diklik');
+        console.log('Token tersedia:', !!token);
 
         tombol.disabled = true;
         tombol.textContent = 'Keluar...';
 
         try {
-            if (token) {
-                await fetch('/api/logout', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-            }
+            const response = await fetch('/api/logout', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                }
+            });
+
+            const hasil = await response.json();
+
+            console.log('Respons logout:', response.status, hasil);
+
         } catch (error) {
-            console.error('Gagal menghubungi API logout:', error);
+            console.error('Logout API gagal:', error);
+
         } finally {
             localStorage.removeItem('access_token');
             localStorage.removeItem('user');
 
-            window.location.href = '/login';
+            window.location.replace('/login');
         }
     });
+});
 </script>
 <?php endif ?>
 </body>

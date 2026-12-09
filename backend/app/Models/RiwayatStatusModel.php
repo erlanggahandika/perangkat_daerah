@@ -15,11 +15,12 @@ class RiwayatStatusModel extends Model
 
     protected $protectFields = true;
     protected $allowedFields = [
-        'permintaan_id',
+           'permintaan_id',
+        'status_dari',
+        'status_ke',
         'user_id',
-        'status_sebelumnya',
-        'status_baru',
         'catatan',
+        'waktu',
     ];
 
     protected bool $allowEmptyInserts = false;
