@@ -22,7 +22,7 @@
             <?php if ($halaman !== 'login'): ?>
             <div class="d-flex align-items-center gap-3 text-end">
                 <div class="small"><strong id="nama-user"></strong><div id="peran-user" class="label-kecil"></div></div>
-                <button type="button" id="btn-logout" class="btn btn-garis">Keluar</button>
+                <button type="button" id="keluar-woi" class="btn btn-garis">Keluar</button>
             </div>
             <?php endif ?>
         </div>
@@ -32,5 +32,35 @@
     </main>
     <script src="/assets/vendor/jquery.min.js"></script>
     <script src="/assets/js/app.js"></script>
+    <?php if (($halaman ?? '') !== 'login'): ?>
+<script>
+    document.getElementById('keluar-woi')?.addEventListener('click', async function () {
+        const tombol = this;
+        const token = localStorage.getItem('access_token');
+
+        tombol.disabled = true;
+        tombol.textContent = 'Keluar...';
+
+        try {
+            if (token) {
+                await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+            }
+        } catch (error) {
+            console.error('Gagal menghubungi API logout:', error);
+        } finally {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
+
+            window.location.href = '/login';
+        }
+    });
+</script>
+<?php endif ?>
 </body>
 </html>
