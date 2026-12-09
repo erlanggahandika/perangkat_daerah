@@ -10,28 +10,31 @@ class UserSeeder extends Seeder
     {
         $db = \Config\Database::connect();
 
-        // Ambil ID perangkat daerah berdasarkan nama
-        $diskominfo = $db->table('perangkat_daerah')
-            ->where('nama', 'Diskominfo')
-            ->get()
-            ->getRowArray();
+        // Ambil perangkat daerah berdasarkan kode unik
+        $perangkatDaerah = [];
 
-        $dinas = $db->table('perangkat_daerah')
-            ->where('nama', 'Dinas Contoh A')
-            ->get()
-            ->getRowArray();
+        $kodePerangkatDaerah = [
+            'DISKOMINFO',
+            'DINAS-A',
+            'KEC-B',
+        ];
 
-        $kecamatan = $db->table('perangkat_daerah')
-            ->where('nama', 'Kecamatan Contoh B')
-            ->get()
-            ->getRowArray();
+        foreach ($kodePerangkatDaerah as $kode) {
+            $data = $db->table('perangkat_daerah')
+                ->where('kode', $kode)
+                ->get()
+                ->getRowArray();
 
-        if (!$diskominfo || !$dinas || !$kecamatan) {
-            throw new \RuntimeException(
-                'Data perangkat daerah belum lengkap. Jalankan PerangkatDaerahSeeder terlebih dahulu.'
-            );
+            if (!$data) {
+                throw new \RuntimeException(
+                    "Perangkat daerah dengan kode {$kode} tidak ditemukan."
+                );
+            }
+
+            $perangkatDaerah[$kode] = $data;
         }
 
+        // Data akun dummy
         $users = [
             [
                 'nama'                => 'Administrator Diskominfo',
@@ -39,7 +42,7 @@ class UserSeeder extends Seeder
                 'email'               => 'admin@example.com',
                 'password'            => password_hash('Admin#2026', PASSWORD_BCRYPT),
                 'peran'               => 'admin',
-                'perangkat_daerah_id' => $diskominfo['id'],
+                'perangkat_daerah_id' => $perangkatDaerah['DISKOMINFO']['id'],
             ],
             [
                 'nama'                => 'Developer 1',
@@ -47,7 +50,7 @@ class UserSeeder extends Seeder
                 'email'               => 'dev1@example.com',
                 'password'            => password_hash('Dev#2026', PASSWORD_BCRYPT),
                 'peran'               => 'developer',
-                'perangkat_daerah_id' => $diskominfo['id'],
+                'perangkat_daerah_id' => $perangkatDaerah['DISKOMINFO']['id'],
             ],
             [
                 'nama'                => 'Developer 2',
@@ -55,7 +58,7 @@ class UserSeeder extends Seeder
                 'email'               => 'dev2@example.com',
                 'password'            => password_hash('Dev#2026', PASSWORD_BCRYPT),
                 'peran'               => 'developer',
-                'perangkat_daerah_id' => $diskominfo['id'],
+                'perangkat_daerah_id' => $perangkatDaerah['DISKOMINFO']['id'],
             ],
             [
                 'nama'                => 'Operator Dinas Contoh A',
@@ -63,7 +66,7 @@ class UserSeeder extends Seeder
                 'email'               => 'operator.dinas@example.com',
                 'password'            => password_hash('Operator#2026', PASSWORD_BCRYPT),
                 'peran'               => 'operator',
-                'perangkat_daerah_id' => $dinas['id'],
+                'perangkat_daerah_id' => $perangkatDaerah['DINAS-A']['id'],
             ],
             [
                 'nama'                => 'Operator Kecamatan Contoh B',
@@ -71,16 +74,28 @@ class UserSeeder extends Seeder
                 'email'               => 'operator.kecamatan@example.com',
                 'password'            => password_hash('Operator#2026', PASSWORD_BCRYPT),
                 'peran'               => 'operator',
-                'perangkat_daerah_id' => $kecamatan['id'],
+                'perangkat_daerah_id' => $perangkatDaerah['KEC-B']['id'],
             ],
         ];
 
+        // Simpan akun tanpa membuat duplikasi
         foreach ($users as $user) {
             $existing = $db->table('users')
                 ->where('username', $user['username'])
-                ->countAllResults();
+                ->get()
+                ->getRowArray();
 
-            if ($existing === 0) {
+            if ($existing) {
+                // Perbarui data akun yang sudah ada
+                $db->table('users')
+                    ->where('username', $user['username'])
+                    ->update([
+                        'nama'                => $user['nama'],
+                        'email'               => $user['email'],
+                        'peran'               => $user['peran'],
+                        'perangkat_daerah_id' => $user['perangkat_daerah_id'],
+                    ]);
+            } else {
                 $db->table('users')->insert($user);
             }
         }

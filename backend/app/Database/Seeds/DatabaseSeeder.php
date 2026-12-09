@@ -6,8 +6,10 @@ use CodeIgniter\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
-        //
+        $this->call(PerangkatDaerahSeeder::class);
+        $this->call(UserSeeder::class);
+        $this->call(PermintaanSeeder::class);
     }
 }
