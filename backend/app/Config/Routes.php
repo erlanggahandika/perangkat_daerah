@@ -11,6 +11,7 @@ use CodeIgniter\Router\RouteCollection;
 // -----------------------------------------------------------------------------
 $routes->get('/', 'Web\AuthController::beranda');
 $routes->get('login', 'Web\AuthController::form');
+$routes->get('permintaan', 'Web\Permintaan::index');
 
 // -----------------------------------------------------------------------------
 // API Routes
