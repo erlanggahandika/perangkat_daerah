@@ -12,7 +12,14 @@ class LampiranModel extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = [];
+    protected $allowedFields    = [
+            'permintaan_id' ,
+            'nama_file'     , // nama asli dari pengguna
+            'path'          , // nama acak di writable/uploads (di luar folder publik)
+            'ukuran'       , // byte
+            'tipe'         , // MIME
+            'created_at'   ,
+    ];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

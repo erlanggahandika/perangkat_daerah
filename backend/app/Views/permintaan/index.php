@@ -623,15 +623,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         <td>${escapeHTML(item.status_ke)}</td>
                                         <td>${escapeHTML(item.oleh || '-')}</td>
                                         <td>${escapeHTML(item.catatan || '-')}</td>
-                                        <td>${item.waktu ? new Date(item.waktu.replace(' ', 'T') + '+00:00').toLocaleString('id-ID', {
-                                            timeZone: 'Asia/Jakarta',
-                                            day: '2-digit',
-                                            month: 'long',
-                                            year: 'numeric',
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                            second: '2-digit'
-                                        }) : '-'}</td>
+                                        <td>${escapeHTML(item.waktu || '-')}</td>
                                     </tr>
                                 `;
                             }).join('')}
