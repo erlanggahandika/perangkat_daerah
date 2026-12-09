@@ -11,7 +11,10 @@ use CodeIgniter\Router\RouteCollection;
 // -----------------------------------------------------------------------------
 $routes->get('/', 'Web\AuthController::beranda');
 $routes->get('login', 'Web\AuthController::form');
-$routes->get('/permintaan', 'Web\PermintaanController::index');
+
+//halaman permintaan
+$routes->get('/permintaan', 'Web\PermintaanController::index'); //base permintaan
+$routes->get('permintaan/(:num)', 'PermintaanController::detail/$1'); //permintaan dtail
 
 // -----------------------------------------------------------------------------
 // API Routes
