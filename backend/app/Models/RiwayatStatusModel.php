@@ -6,13 +6,22 @@ use CodeIgniter\Model;
 
 class RiwayatStatusModel extends Model
 {
-    protected $table            = 'riwayatstatus';
+    protected $table            = 'riwayat_status';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $useSoftDeletes   = false;
-    protected $protectFields    = true;
-    protected $allowedFields    = [];
+
+    protected $useSoftDeletes = false;
+
+    protected $protectFields = true;
+    protected $allowedFields = [
+           'permintaan_id',
+        'status_dari',
+        'status_ke',
+        'user_id',
+        'catatan',
+        'waktu',
+    ];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
@@ -23,9 +32,6 @@ class RiwayatStatusModel extends Model
     // Dates
     protected $useTimestamps = false;
     protected $dateFormat    = 'datetime';
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
-    protected $deletedField  = 'deleted_at';
 
     // Validation
     protected $validationRules      = [];

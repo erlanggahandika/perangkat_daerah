@@ -11,7 +11,7 @@ use CodeIgniter\Router\RouteCollection;
 // -----------------------------------------------------------------------------
 $routes->get('/', 'Web\AuthController::beranda');
 $routes->get('login', 'Web\AuthController::form');
-$routes->get('permintaan', 'Web\Permintaan::index');
+$routes->get('/permintaan', 'Web\PermintaanController::index');
 
 // -----------------------------------------------------------------------------
 // API Routes
@@ -29,6 +29,9 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
         // Permintaan - All Roles
         $routes->get('permintaan', 'PermintaanController::index');
         $routes->get('permintaan/(:num)', 'PermintaanController::show/$1');
+
+        // Lampiran: unggah (semua peran yang berhak melihat permintaannya)
+    $routes->post('permintaan/(:num)/lampiran', 'PermintaanController::uploadLampiran/$1');
 
         // Permintaan - Operator Only
         $routes->post('permintaan', 'PermintaanController::store', [

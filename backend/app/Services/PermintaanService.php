@@ -311,6 +311,7 @@ class PermintaanService
                 'diajukan'     => ['diverifikasi', 'ditolak'],
                 'diverifikasi' => ['disetujui', 'ditolak'],
                 'disetujui'    => ['disetujui'],
+                'dikerjakan'   => ['selesai'],
             ];
 
             $diizinkan = $transisiAdmin[$dari] ?? [];

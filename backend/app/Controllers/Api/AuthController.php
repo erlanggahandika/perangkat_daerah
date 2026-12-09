@@ -2,14 +2,18 @@
 
 namespace App\Controllers\Api;
 
-use App\Libraries\CurrentUser;
-use App\Models\ApiTokenModel;
-use App\Models\PerangkatDaerahModel;
-use App\Models\UserModel;
+use App\Services\AuthService;
 use Throwable;
 
 class AuthController extends ApiBaseController
 {
+    protected AuthService $authService;
+
+    public function __construct()
+    {
+        $this->authService = new AuthService();
+    }
+
     // POST /api/login
     public function login()
     {
@@ -20,51 +24,36 @@ class AuthController extends ApiBaseController
                 'username' => 'required|string',
                 'password' => 'required|string',
             ], [
-                'username' => ['required' => 'Username wajib diisi'],
-                'password' => ['required' => 'Password wajib diisi'],
+                'username' => [
+                    'required' => 'Username wajib diisi',
+                ],
+                'password' => [
+                    'required' => 'Password wajib diisi',
+                ],
             ]);
 
             if (! $valid) {
-                return $this->gagalValidasi($this->validator->getErrors());
+                return $this->gagalValidasi(
+                    $this->validator->getErrors()
+                );
             }
 
-            // Cari pengguna berdasarkan username
-            $user = model(UserModel::class)
-                ->where('username', $in['username'])
-                ->first();
+            $hasil = $this->authService->login(
+                $in['username'],
+                $in['password']
+            );
 
-            // Pesan sama untuk username salah dan password salah (tidak membocorkan akun yang ada)
-            if (! $user || ! password_verify($in['password'], $user['password'])) {
-                return $this->gagal('Username atau password salah', 401);
+            if (! $hasil) {
+                return $this->gagal(
+                    'Username atau password salah',
+                    401
+                );
             }
 
-            // Buat token baru; yang disimpan hanya hash-nya
-            $token         = bin2hex(random_bytes(32));
-            $apiTokenModel = model(ApiTokenModel::class);
-
-            // Cari token aktif milik pengguna
-            $existingToken = $apiTokenModel
-                ->where('user_id', $user['id'])
-                ->where('expires_at >', date('Y-m-d H:i:s'))
-                ->first();
-
-            $tokenData = [
-                'token_hash'   => hash('sha256', $token),
-                'expires_at'   => date('Y-m-d H:i:s', strtotime('+7 days')),
-                'last_used_at' => date('Y-m-d H:i:s'),
-            ];
-
-            if ($existingToken) {
-                // Token lama diganti (token sebelumnya otomatis tidak berlaku lagi)
-                $apiTokenModel->update($existingToken['id'], $tokenData);
-            } else {
-                $apiTokenModel->insert(['user_id' => $user['id']] + $tokenData);
-            }
-
-            return $this->sukses([
-                'token' => $token,
-                'user'  => $this->bentukUser($user),
-            ], 'Login berhasil');
+            return $this->sukses(
+                $hasil,
+                'Login berhasil'
+            );
         } catch (Throwable $e) {
             return $this->galatServer($e, 'login');
         }
@@ -74,12 +63,12 @@ class AuthController extends ApiBaseController
     public function logout()
     {
         try {
-            $token = CurrentUser::token();
+            $this->authService->logout();
 
-            // Cabut token: hapus dari database agar tidak bisa dipakai lagi
-            model(ApiTokenModel::class)->delete($token['id']);
-
-            return $this->sukses(null, 'Logout berhasil');
+            return $this->sukses(
+                null,
+                'Logout berhasil'
+            );
         } catch (Throwable $e) {
             return $this->galatServer($e, 'logout');
         }
@@ -89,8 +78,10 @@ class AuthController extends ApiBaseController
     public function me()
     {
         try {
+            $user = $this->authService->me();
+
             return $this->sukses(
-                $this->bentukUser(CurrentUser::user()),
+                $user,
                 'Data pengguna berhasil diambil'
             );
         } catch (Throwable $e) {
@@ -102,21 +93,9 @@ class AuthController extends ApiBaseController
     // Helper
     // ------------------------------------------------------------------
 
-    /** Respons dibentuk eksplisit: tanpa password, token_hash, atau kolom internal. */
-    private function bentukUser(array $user): array
-    {
-        $pd = model(PerangkatDaerahModel::class)->find($user['perangkat_daerah_id']);
-
-        return [
-            'id'               => (int) $user['id'],
-            'nama'             => $user['nama'],
-            'username'         => $user['username'],
-            'peran'            => $user['peran'],
-            'perangkat_daerah' => $pd['nama'] ?? null,
-        ];
-    }
-
-    /** Baca body JSON; body kosong atau JSON rusak menghasilkan array kosong (lalu ditolak validasi 422). */
+    /**
+     * Membaca body JSON.
+     */
     private function bacaJson(): array
     {
         try {
@@ -128,11 +107,24 @@ class AuthController extends ApiBaseController
         return is_array($json) ? $json : [];
     }
 
-    /** Catat galat ke log (tanpa password/token) dan kembalikan 500 JSON tanpa stack trace. */
+    /**
+     * Mencatat error dan mengembalikan response 500.
+     */
     private function galatServer(Throwable $e, string $aksi)
     {
-        log_message('error', "[API/Auth::$aksi] " . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+        log_message(
+            'error',
+            "[API/Auth::$aksi] " .
+            $e->getMessage() .
+            ' @ ' .
+            $e->getFile() .
+            ':' .
+            $e->getLine()
+        );
 
-        return $this->gagal('Terjadi kesalahan pada server', 500);
+        return $this->gagal(
+            'Terjadi kesalahan pada server',
+            500
+        );
     }
 }
