@@ -1,0 +1,19 @@
+# Dipakai bila document root domain = folder proyek ini (mis. public_html).
+# Semua request diarahkan ke public/ dan folder sensitif diblokir.
+Options -Indexes
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke berkas/folder internal
+    RewriteRule ^(app|vendor|writable|docs|system)(/|$) - [F,L]
+    RewriteRule ^(spark|composer\.(json|lock)|README\.md|phpunit\.dist\.xml|preload\.php)$ - [F,L]
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+
+    # Teruskan header Authorization (Bearer token) ke PHP
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Arahkan semua ke public/
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

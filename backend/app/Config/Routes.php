@@ -9,7 +9,8 @@ use CodeIgniter\Router\RouteCollection;
 // -----------------------------------------------------------------------------
 // Web Routes
 // -----------------------------------------------------------------------------
-$routes->get('/', 'Home::index');
+$routes->get('/', 'Web\AuthController::beranda');
+$routes->get('login', 'Web\AuthController::form');
 
 // -----------------------------------------------------------------------------
 // API Routes
