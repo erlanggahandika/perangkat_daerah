@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+writable/cache/*
+writable/logs/*
+writable/session/*
+.DS_Store

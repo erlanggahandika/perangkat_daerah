@@ -1,0 +1,84 @@
+services:
+  web:
+    build:
+      context: ./backend/web
+      dockerfile: Dockerfile
+    container_name: interview-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./backend/web:/var/www/html
+      - web_vendor:/var/www/html/vendor
+    environment:
+      CI_ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interview-network
+
+  api:
+    build:
+      context: ./backend/api
+      dockerfile: Dockerfile
+    container_name: interview-api
+    restart: unless-stopped
+    ports:
+      - "8082:80"
+    volumes:
+      - ./backend/api:/var/www/html
+      - api_vendor:/var/www/html/vendor
+    environment:
+      CI_ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interview-network
+
+  db:
+    image: mysql:8.0
+    container_name: interview-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-CihuyMancing}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-interview}
+      MYSQL_USER: ${MYSQL_USER:-interview_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change_this_db_password}
+      TZ: Asia/Jakarta
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - interview-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: interview-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    ports:
+      - "8081:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - interview-network
+
+volumes:
+  mysql_data:
+  web_vendor:
+  api_vendor:
+
+networks:
+  interview-network:
+    driver: bridge
