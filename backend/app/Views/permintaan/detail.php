@@ -1,4 +1,4 @@
-```php
+
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('isi') ?>
@@ -37,6 +37,26 @@ document.addEventListener('DOMContentLoaded', function () {
     const PERMINTAAN_ID = <?= json_encode($id) ?>;
     const token = localStorage.getItem('access_token');
 
+    const PILIHAN_STATUS = [
+        'diajukan',
+        'diverifikasi',
+        'ditolak',
+        'disetujui',
+        'dikerjakan',
+        'selesai'
+    ];
+
+    const STATUS_PENUGASAN = [
+        'diverifikasi',
+        'disetujui',
+        'dikerjakan'
+    ];
+
+    const STATUS_UBAH_PENUGASAN = [
+        'disetujui',
+        'dikerjakan'
+    ];
+
     let pengguna = {};
     let permintaanAktif = null;
     let daftarDeveloper = [];
@@ -50,11 +70,11 @@ document.addEventListener('DOMContentLoaded', function () {
         pengguna = {};
     }
 
-    const peran = pengguna.peran || '';
+    const peran = String(pengguna.peran || '').toLowerCase();
 
     const bolehUbahStatus = ['admin', 'developer'].includes(peran);
     const bolehPilihDeveloper = peran === 'admin';
-
+    const bolehKelolaPengajuan = peran === 'operator';
 
     // =========================================================
     // ELEMEN HTML
@@ -62,7 +82,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const konten = document.getElementById('konten-detail');
     const pesan = document.getElementById('pesan');
-
 
     // =========================================================
     // VALIDASI TOKEN
@@ -81,7 +100,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
 
-
     // =========================================================
     // HELPER
     // =========================================================
@@ -98,42 +116,76 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-
     function bersihkanObjectUrls() {
         objectUrls.forEach(url => URL.revokeObjectURL(url));
         objectUrls = [];
     }
 
+    function gabungkanPesanGalat(hasil) {
+
+        const utama = (hasil && hasil.message) || 'Permintaan gagal';
+
+        if (!hasil || !hasil.errors || typeof hasil.errors !== 'object') {
+            return utama;
+        }
+
+        const rincian = Object.values(hasil.errors)
+            .flat()
+            .filter(Boolean)
+            .join(' ');
+
+        return rincian ? `${utama}: ${rincian}` : utama;
+    }
 
     // =========================================================
     // REQUEST API
     // =========================================================
 
-     async function requestAPI(url, options = {}) {
-    const token = localStorage.getItem('access_token');
+    async function requestAPI(url, options = {}) {
 
-    const response = await fetch(url, {
-        ...options,
-        headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
+        const tokenTerbaru = localStorage.getItem('access_token');
+
+        const headers = {
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${tokenTerbaru}`,
             ...(options.headers || {})
+        };
+
+        if (!(options.body instanceof FormData)) {
+            headers['Content-Type'] = 'application/json';
         }
-    });
 
-    const hasil = await response.json();
+        const response = await fetch(url, {
+            ...options,
+            headers
+        });
 
-    if (!response.ok || (hasil.success !== true && hasil.status !== true)) {
-        throw new Error(hasil.message || 'Permintaan gagal');
+        let hasil;
+
+        try {
+            hasil = await response.json();
+        } catch (error) {
+            throw new Error('Respons server tidak valid.');
+        }
+
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
+
+            window.location.href = '/login';
+
+            throw new Error('Sesi berakhir. Silakan login kembali.');
+        }
+
+        if (!response.ok || (hasil.success !== true && hasil.status !== true)) {
+            throw new Error(gabungkanPesanGalat(hasil));
+        }
+
+        return hasil;
     }
 
-    return hasil;
-}
-
-
     // =========================================================
-    // GET /api/developer
-    // Mengambil daftar developer aktif.
+    // GET DEVELOPER
     // =========================================================
 
     async function muatDataDeveloper() {
@@ -157,7 +209,6 @@ document.addEventListener('DOMContentLoaded', function () {
             gagalMemuatDeveloper = true;
         }
     }
-
 
     // =========================================================
     // FORMAT TANGGAL
@@ -186,6 +237,27 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function formatWaktu(waktu) {
+
+        if (!waktu) {
+            return '-';
+        }
+
+        const hasil = new Date(waktu);
+
+        if (Number.isNaN(hasil.getTime())) {
+            return waktu;
+        }
+
+        return hasil.toLocaleString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            timeZone: 'Asia/Jakarta'
+        });
+    }
 
     // =========================================================
     // PESAN
@@ -196,12 +268,10 @@ document.addEventListener('DOMContentLoaded', function () {
         pesan.classList.remove('d-none');
     }
 
-
     function sembunyikanPesan() {
         pesan.textContent = '';
         pesan.classList.add('d-none');
     }
-
 
     // =========================================================
     // PREVIEW LAMPIRAN
@@ -214,17 +284,20 @@ document.addEventListener('DOMContentLoaded', function () {
         let response;
 
         try {
+
             response = await fetch(url, {
                 method: 'GET',
                 headers: {
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`
                 }
             });
+
         } catch (error) {
             throw new Error(`Gagal mengambil lampiran: ${error.message}`);
         }
 
         if (response.status === 401) {
+
             localStorage.removeItem('access_token');
             localStorage.removeItem('user');
 
@@ -247,7 +320,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         return await response.blob();
     }
-
 
     async function muatPreviewLampiran(lampiran) {
 
@@ -349,9 +421,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
     // =========================================================
-    // GET /api/permintaan/{id}
+    // GET DETAIL PERMINTAAN
     // =========================================================
 
     async function muatDetail() {
@@ -372,7 +443,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             permintaanAktif = hasil.data;
 
-            // Ambil developer aktif khusus admin.
             await muatDataDeveloper();
 
             renderDetail(permintaanAktif);
@@ -395,7 +465,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
     // =========================================================
     // RENDER DETAIL PERMINTAAN
     // =========================================================
@@ -405,16 +474,66 @@ document.addEventListener('DOMContentLoaded', function () {
         const riwayat = data.riwayat_status || [];
         const lampiran = data.lampiran || [];
 
-        const pilihanStatus = [
-            'diajukan',
-            'diverifikasi',
-            'ditolak',
-            'disetujui',
-            'dikerjakan',
-            'selesai'
-        ];
+        const statusSekarang = String(data.status || '').toLowerCase();
+
+        const statusBolehPilihDeveloper =
+            STATUS_PENUGASAN.includes(statusSekarang);
+
+        const tampilkanDropdownPenugasan =
+            bolehPilihDeveloper && statusBolehPilihDeveloper;
+
+        const prioritasSekarang = String(data.prioritas || '').toLowerCase();
+
+        // Operator hanya boleh edit/hapus saat status diajukan.
+        const bolehEditHapus =
+            bolehKelolaPengajuan && statusSekarang === 'diajukan';
+
+        const atributNonaktif = bolehEditHapus
+            ? ''
+            : 'disabled aria-disabled="true"';
 
         let html = `
+
+            ${
+                bolehKelolaPengajuan
+                    ? `
+                        <!-- AKSI OPERATOR -->
+
+                        <div class="d-flex flex-wrap gap-2 mb-4">
+
+                            <button
+                                type="button"
+                                id="btn-edit-pengajuan"
+                                class="btn btn-outline-dark"
+                                ${atributNonaktif}
+                            >
+                                Edit permintaan
+                            </button>
+
+                            <button
+                                type="button"
+                                id="btn-hapus-pengajuan"
+                                class="btn btn-outline-danger"
+                                ${atributNonaktif}
+                            >
+                                Hapus permintaan
+                            </button>
+
+                        </div>
+
+                        ${
+                            !bolehEditHapus
+                                ? `
+                                    <div class="alert alert-light border small">
+                                        Permintaan tidak dapat diedit atau dihapus
+                                        karena sudah melewati status pengajuan.
+                                    </div>
+                                `
+                                : ''
+                        }
+                    `
+                    : ''
+            }
 
             <!-- INFORMASI UTAMA -->
 
@@ -431,82 +550,54 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="row g-3 mb-4">
 
                 <div class="col-md-8">
-                    <div class="label-kecil mb-1">
-                        Judul permintaan
-                    </div>
-
+                    <div class="label-kecil mb-1">Judul permintaan</div>
                     <div class="fw-semibold">
                         ${escapeHTML(data.judul)}
                     </div>
                 </div>
 
                 <div class="col-md-4">
-                    <div class="label-kecil mb-1">
-                        Status
-                    </div>
-
+                    <div class="label-kecil mb-1">Status</div>
                     <span class="badge text-bg-light border">
                         ${escapeHTML(data.status)}
                     </span>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">
-                        Jenis permintaan
-                    </div>
+                    <div class="label-kecil mb-1">Jenis permintaan</div>
+                    <div>${escapeHTML(data.jenis)}</div>
+                </div>
 
+                <div class="col-md-6">
+                    <div class="label-kecil mb-1">Prioritas</div>
+                    <div>${escapeHTML(data.prioritas || '-')}</div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="label-kecil mb-1">Perangkat daerah</div>
                     <div>
-                        ${escapeHTML(data.jenis)}
+                        ${escapeHTML(data.perangkat_daerah?.nama || '-')}
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">
-                        Prioritas
-                    </div>
-
+                    <div class="label-kecil mb-1">Pemohon</div>
                     <div>
-                        ${escapeHTML(data.prioritas || '-')}
+                        ${escapeHTML(data.pemohon?.nama || '-')}
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">
-                        Perangkat daerah
-                    </div>
-
+                    <div class="label-kecil mb-1">Developer</div>
                     <div>
-                        ${escapeHTML(data.perangkat_daerah?.nama ?? '-')}
+                        ${escapeHTML(data.developer?.nama || '-')}
                     </div>
                 </div>
 
                 <div class="col-md-6">
-                    <div class="label-kecil mb-1">
-                        Pemohon
-                    </div>
-
+                    <div class="label-kecil mb-1">Target tanggal</div>
                     <div>
-                        ${escapeHTML(data.pemohon?.nama ?? '-')}
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">
-                        Developer
-                    </div>
-
-                    <div>
-                        ${escapeHTML(data.developer?.nama ?? '-')}
-                    </div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">
-                        Target tanggal
-                    </div>
-
-                    <div>
-                        ${formatTanggal(data.target_tanggal)}
+                        ${escapeHTML(data.target_tanggal?.date || data.target_tanggal || '-')}
                     </div>
                 </div>
 
@@ -528,7 +619,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         `;
 
-
         // =====================================================
         // ALASAN PENOLAKAN
         // =====================================================
@@ -543,7 +633,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
             `;
         }
-
 
         // =====================================================
         // DAFTAR LAMPIRAN
@@ -619,8 +708,8 @@ document.addEventListener('DOMContentLoaded', function () {
             `;
         }
 
+        // FORM UPLOAD LAMPIRAN
 
-        // Form upload lampiran.
         html += `
                 <form id="form-lampiran" enctype="multipart/form-data">
 
@@ -664,7 +753,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             </div>
         `;
-
 
         // =====================================================
         // RIWAYAT PERUBAHAN STATUS
@@ -718,7 +806,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                         </td>
 
                                         <td>
-                                            ${escapeHTML(item.waktu || '-')}
+                                            ${escapeHTML(formatWaktu(item.waktu))}
                                         </td>
                                     </tr>
                                 `;
@@ -740,7 +828,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 </p>
             `;
         }
-
 
         // =====================================================
         // FORM PERUBAHAN STATUS
@@ -773,11 +860,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                 Pilih status
                             </option>
 
-                            ${pilihanStatus.map(function (status) {
+                            ${PILIHAN_STATUS.map(function (status) {
 
                                 return `
                                     <option value="${status}">
-                                        ${status}
+                                        ${status}${status === statusSekarang ? ' (saat ini)' : ''}
                                     </option>
                                 `;
 
@@ -785,59 +872,108 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         </select>
 
+                        ${
+                            tampilkanDropdownPenugasan &&
+                            STATUS_UBAH_PENUGASAN.includes(statusSekarang)
+                                ? `
+                                    <div class="form-text">
+                                        Untuk hanya mengubah prioritas atau developer,
+                                        pilih status yang sama dengan status saat ini.
+                                    </div>
+                                `
+                                : ''
+                        }
+
                     </div>
 
-                    ${bolehPilihDeveloper ? `
+                    ${
+                        tampilkanDropdownPenugasan
+                            ? `
+                                <div class="mb-3">
 
-                        <div class="mb-3">
+                                    <label for="prioritas-baru" class="form-label">
+                                        Prioritas permintaan
+                                    </label>
 
-                            <label for="developer-id" class="form-label">
-                                Pilih developer
-                            </label>
+                                    <select
+                                        id="prioritas-baru"
+                                        class="form-select"
+                                    >
 
-                            <select
-                                id="developer-id"
-                                class="form-select"
-                                ${gagalMemuatDeveloper ? 'disabled' : ''}
-                            >
-
-                                <option value="">
-                                    Tidak ada developer dipilih
-                                </option>
-
-                                ${daftarDeveloper.map(function (developer) {
-
-                                    return `
-                                        <option
-                                            value="${Number(developer.id)}"
-                                            ${Number(data.developer?.id) === Number(developer.id) ? 'selected' : ''}
-                                        >
-                                            ${escapeHTML(developer.nama)}
+                                        <option value="">
+                                            Pilih prioritas
                                         </option>
-                                    `;
 
-                                }).join('')}
+                                        <option value="rendah" ${prioritasSekarang === 'rendah' ? 'selected' : ''}>
+                                            Rendah
+                                        </option>
 
-                            </select>
+                                        <option value="sedang" ${prioritasSekarang === 'sedang' ? 'selected' : ''}>
+                                            Sedang
+                                        </option>
 
-                            ${
-                                gagalMemuatDeveloper
-                                    ? `
-                                        <div class="form-text text-danger">
-                                            Gagal memuat data developer.
-                                            Silakan muat ulang halaman.
-                                        </div>
-                                    `
-                                    : `
-                                        <div class="form-text">
-                                            Pilih developer yang akan menangani permintaan ini.
-                                        </div>
-                                    `
-                            }
+                                        <option value="tinggi" ${prioritasSekarang === 'tinggi' ? 'selected' : ''}>
+                                            Tinggi
+                                        </option>
 
-                        </div>
+                                    </select>
 
-                    ` : ''}
+                                    <div class="form-text">
+                                        Prioritas wajib dipilih ketika permintaan disetujui.
+                                    </div>
+
+                                </div>
+
+                                <div class="mb-3">
+
+                                    <label for="developer-id" class="form-label">
+                                        Pilih developer
+                                    </label>
+
+                                    <select
+                                        id="developer-id"
+                                        class="form-select"
+                                        ${gagalMemuatDeveloper ? 'disabled' : ''}
+                                    >
+
+                                        <option value="">
+                                            Tidak ada developer dipilih
+                                        </option>
+
+                                        ${daftarDeveloper.map(function (developer) {
+
+                                            return `
+                                                <option
+                                                    value="${Number(developer.id)}"
+                                                    ${Number(data.developer_id) === Number(developer.id) ? 'selected' : ''}
+                                                >
+                                                    ${escapeHTML(developer.nama)}
+                                                </option>
+                                            `;
+
+                                        }).join('')}
+
+                                    </select>
+
+                                    ${
+                                        gagalMemuatDeveloper
+                                            ? `
+                                                <div class="form-text text-danger">
+                                                    Gagal memuat data developer.
+                                                    Silakan muat ulang halaman.
+                                                </div>
+                                            `
+                                            : `
+                                                <div class="form-text">
+                                                    Pilih developer yang akan menangani permintaan ini.
+                                                </div>
+                                            `
+                                    }
+
+                                </div>
+                            `
+                            : ''
+                    }
 
                     <div class="mb-3">
 
@@ -852,6 +988,10 @@ document.addEventListener('DOMContentLoaded', function () {
                             placeholder="Catatan perubahan status (jika diperlukan)"
                         ></textarea>
 
+                        <div class="form-text">
+                            Saat menolak permintaan, catatan ini dipakai sebagai alasan penolakan (wajib).
+                        </div>
+
                     </div>
 
                     <div
@@ -863,7 +1003,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         type="submit"
                         id="btn-ubah-status"
                         class="btn btn-dark"
-                        ${bolehPilihDeveloper && gagalMemuatDeveloper ? 'disabled' : ''}
+                        ${
+                            tampilkanDropdownPenugasan && gagalMemuatDeveloper
+                                ? 'disabled'
+                                : ''
+                        }
                     >
                         Simpan perubahan status
                     </button>
@@ -872,6 +1016,152 @@ document.addEventListener('DOMContentLoaded', function () {
             `;
         }
 
+        // =====================================================
+        // MODAL EDIT PERMINTAAN
+        // =====================================================
+
+        if (bolehKelolaPengajuan) {
+
+            html += `
+                <div
+                    class="modal fade"
+                    id="modal-edit-pengajuan"
+                    tabindex="-1"
+                    aria-hidden="true"
+                >
+                    <div class="modal-dialog modal-lg modal-dialog-centered">
+
+                        <div class="modal-content">
+
+                            <form id="form-edit-pengajuan">
+
+                                <div class="modal-header">
+
+                                    <h5 class="modal-title">
+                                        Edit permintaan
+                                    </h5>
+
+                                    <button
+                                        type="button"
+                                        class="btn-close"
+                                        data-bs-dismiss="modal"
+                                        aria-label="Tutup"
+                                    ></button>
+
+                                </div>
+
+                                <div class="modal-body">
+
+                                    <div
+                                        id="pesan-edit-pengajuan"
+                                        class="alert alert-danger d-none"
+                                    ></div>
+
+                                    <div class="mb-3">
+
+                                        <label class="form-label" for="edit-judul">
+                                            Judul permintaan
+                                        </label>
+
+                                        <input
+                                            type="text"
+                                            id="edit-judul"
+                                            class="form-control"
+                                            minlength="5"
+                                            maxlength="200"
+                                            required
+                                        >
+
+                                    </div>
+
+                                    <div class="mb-3">
+
+                                        <label class="form-label" for="edit-jenis">
+                                            Jenis permintaan
+                                        </label>
+
+                                        <select
+                                            id="edit-jenis"
+                                            class="form-select"
+                                            required
+                                        >
+
+                                            <option value="aplikasi_baru">
+                                                Aplikasi baru
+                                            </option>
+
+                                            <option value="pengembangan_fitur">
+                                                Pengembangan fitur
+                                            </option>
+
+                                            <option value="perbaikan_bug">
+                                                Perbaikan bug
+                                            </option>
+
+                                        </select>
+
+                                    </div>
+
+                                    <div class="mb-3">
+
+                                        <label class="form-label" for="edit-deskripsi">
+                                            Deskripsi
+                                        </label>
+
+                                        <textarea
+                                            id="edit-deskripsi"
+                                            class="form-control"
+                                            rows="5"
+                                            minlength="10"
+                                            required
+                                        ></textarea>
+
+                                    </div>
+
+                                    <div class="mb-3">
+
+                                        <label class="form-label" for="edit-target">
+                                            Target tanggal
+                                        </label>
+
+                                        <input
+                                            type="date"
+                                            id="edit-target"
+                                            class="form-control"
+                                        >
+
+                                    </div>
+
+                                </div>
+
+                                <div class="modal-footer">
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-light"
+                                        data-bs-dismiss="modal"
+                                    >
+                                        Batal
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        id="btn-simpan-edit"
+                                        class="btn btn-dark"
+                                    >
+                                        Simpan perubahan
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+                </div>
+            `;
+        }
 
         // =====================================================
         // TAMPILKAN HTML DAN MUAT PREVIEW
@@ -882,13 +1172,10 @@ document.addEventListener('DOMContentLoaded', function () {
         konten.innerHTML = html;
 
         muatPreviewLampiran(lampiran);
-
     }
 
-
     // =========================================================
-    // POST /api/permintaan/{id}/lampiran
-    // Upload lampiran.
+    // UPLOAD LAMPIRAN
     // =========================================================
 
     async function uploadLampiranDetail(event) {
@@ -944,10 +1231,169 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // =========================================================
+    // EDIT PERMINTAAN
+    // =========================================================
+
+    function bukaModalEdit() {
+
+        if (!permintaanAktif || !bolehKelolaPengajuan) {
+            return;
+        }
+
+        if (String(permintaanAktif.status).toLowerCase() !== 'diajukan') {
+            alert('Permintaan tidak dapat diedit karena sudah diverifikasi atau diproses.');
+            return;
+        }
+
+        document.getElementById('edit-judul').value =
+            permintaanAktif.judul || '';
+
+        document.getElementById('edit-jenis').value =
+            permintaanAktif.jenis || '';
+
+        document.getElementById('edit-deskripsi').value =
+            permintaanAktif.deskripsi || '';
+
+        const target = permintaanAktif.target_tanggal;
+
+        document.getElementById('edit-target').value =
+            target
+                ? String(target).substring(0, 10)
+                : '';
+
+        const pesanEdit = document.getElementById(
+            'pesan-edit-pengajuan'
+        );
+
+        pesanEdit.textContent = '';
+        pesanEdit.classList.add('d-none');
+
+        bootstrap.Modal.getOrCreateInstance(
+            document.getElementById('modal-edit-pengajuan')
+        ).show();
+    }
+
+    async function simpanEditPengajuan(event) {
+
+        event.preventDefault();
+
+        if (!permintaanAktif || !bolehKelolaPengajuan) {
+            return;
+        }
+
+        if (String(permintaanAktif.status).toLowerCase() !== 'diajukan') {
+            alert('Permintaan sudah tidak dapat diedit.');
+            await muatDetail();
+            return;
+        }
+
+        const tombol = document.getElementById('btn-simpan-edit');
+
+        const pesanEdit = document.getElementById(
+            'pesan-edit-pengajuan'
+        );
+
+        const payload = {
+            judul: document.getElementById('edit-judul').value.trim(),
+
+            jenis: document.getElementById('edit-jenis').value,
+
+            deskripsi: document.getElementById('edit-deskripsi').value.trim(),
+
+            target_tanggal: document.getElementById('edit-target').value
+        };
+
+        pesanEdit.textContent = '';
+        pesanEdit.classList.add('d-none');
+
+        tombol.disabled = true;
+        tombol.textContent = 'Menyimpan...';
+
+        try {
+
+            await requestAPI(`${API_URL}/${permintaanAktif.id}`, {
+                method: 'PUT',
+                body: JSON.stringify(payload)
+            });
+
+            bootstrap.Modal.getOrCreateInstance(
+                document.getElementById('modal-edit-pengajuan')
+            ).hide();
+
+            alert('Permintaan berhasil diperbarui.');
+
+            await muatDetail();
+
+        } catch (error) {
+
+            pesanEdit.textContent = error.message;
+            pesanEdit.classList.remove('d-none');
+
+        } finally {
+
+            tombol.disabled = false;
+            tombol.textContent = 'Simpan perubahan';
+
+        }
+    }
 
     // =========================================================
-    // PATCH /api/permintaan/{id}/status
-    // Mengubah status dan mengirim developer_id.
+    // HAPUS PERMINTAAN
+    // =========================================================
+
+    async function hapusPengajuan() {
+
+        if (!permintaanAktif || !bolehKelolaPengajuan) {
+            return;
+        }
+
+        if (String(permintaanAktif.status).toLowerCase() !== 'diajukan') {
+            alert('Permintaan sudah tidak dapat dihapus.');
+            await muatDetail();
+            return;
+        }
+
+        const yakin = confirm(
+            'Apakah kamu yakin ingin menghapus permintaan ini?\n\n' +
+            'Seluruh data permintaan, riwayat status, dan lampirannya akan dihapus.\n\n' +
+            'Tindakan ini tidak dapat dibatalkan.'
+        );
+
+        if (!yakin) {
+            return;
+        }
+
+        const tombol = document.getElementById('btn-hapus-pengajuan');
+
+        if (tombol) {
+            tombol.disabled = true;
+            tombol.textContent = 'Menghapus...';
+        }
+
+        try {
+
+            await requestAPI(`${API_URL}/${permintaanAktif.id}`, {
+                method: 'DELETE'
+            });
+
+            alert('Permintaan berhasil dihapus.');
+
+            window.location.href = '/permintaan';
+
+        } catch (error) {
+
+            alert(error.message);
+
+            if (tombol) {
+                tombol.disabled = false;
+                tombol.textContent = 'Hapus permintaan';
+            }
+        }
+    }
+
+    // =========================================================
+    // UBAH STATUS / PENUGASAN
     // =========================================================
 
     async function ubahStatus(event) {
@@ -959,28 +1405,90 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const statusBaru = document.getElementById('status-baru').value;
-        const catatan = document.getElementById('catatan-status').value;
+        const catatan = document.getElementById('catatan-status').value.trim();
 
-        const developerElement = document.getElementById('developer-id');
-
-        const developerId = developerElement
-            ? developerElement.value
-            : null;
+        const developerId = document.getElementById('developer-id')?.value || '';
+        const prioritas = document.getElementById('prioritas-baru')?.value || '';
 
         const tombol = document.getElementById('btn-ubah-status');
         const pesanStatus = document.getElementById('pesan-status');
 
-        if (!statusBaru) {
-            pesanStatus.textContent = 'Pilih status tujuan terlebih dahulu.';
+        const statusSekarang = String(
+            permintaanAktif.status || ''
+        ).toLowerCase();
+
+        function galat(teks) {
+            pesanStatus.textContent = teks;
             pesanStatus.classList.remove('d-none');
-            return;
         }
 
-        if (bolehPilihDeveloper && gagalMemuatDeveloper) {
-            pesanStatus.textContent = 'Data developer belum berhasil dimuat.';
-            pesanStatus.classList.remove('d-none');
-            return;
+        if (!statusBaru) {
+            return galat('Pilih status tujuan terlebih dahulu.');
         }
+
+        const hanyaPenugasan = statusBaru === statusSekarang;
+
+        const bisaUbahPenugasan =
+            bolehPilihDeveloper &&
+            STATUS_UBAH_PENUGASAN.includes(statusSekarang);
+
+        if (hanyaPenugasan && !bisaUbahPenugasan) {
+            return galat('Status tujuan sama dengan status saat ini.');
+        }
+
+        const persetujuan =
+            bolehPilihDeveloper &&
+            statusSekarang === 'diverifikasi' &&
+            statusBaru === 'disetujui';
+
+        if (persetujuan && gagalMemuatDeveloper) {
+            return galat('Data developer belum berhasil dimuat.');
+        }
+
+        if (persetujuan && !developerId) {
+            return galat('Silakan pilih developer terlebih dahulu.');
+        }
+
+        if (persetujuan && !prioritas) {
+            return galat('Silakan pilih prioritas permintaan terlebih dahulu.');
+        }
+
+        if (hanyaPenugasan && !prioritas && !developerId) {
+            return galat('Pilih prioritas atau developer yang ingin diubah.');
+        }
+
+        if (statusBaru === 'ditolak' && !catatan) {
+            return galat('Isi catatan sebagai alasan penolakan.');
+        }
+
+        const payload = {};
+
+        if (catatan) {
+            payload.catatan = catatan;
+        }
+
+        if (!hanyaPenugasan) {
+            payload.status = statusBaru;
+        }
+
+        if (persetujuan || hanyaPenugasan) {
+
+            if (prioritas) {
+                payload.prioritas = prioritas;
+            }
+
+            if (developerId) {
+                payload.developer_id = Number(developerId);
+            }
+        }
+
+        if (statusBaru === 'ditolak') {
+            payload.alasan_penolakan = catatan;
+        }
+
+        const url = hanyaPenugasan
+            ? `${API_URL}/${permintaanAktif.id}/penugasan`
+            : `${API_URL}/${permintaanAktif.id}/status`;
 
         tombol.disabled = true;
         tombol.textContent = 'Menyimpan...';
@@ -989,30 +1497,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
 
-            await requestAPI(
-                `${API_URL}/${permintaanAktif.id}/status`,
-                {
-                    method: 'PATCH',
-                    body: JSON.stringify({
-                        status: statusBaru,
-                        catatan: catatan,
-                        developer_id: developerId || null
-                    })
-                }
-            );
+            await requestAPI(url, {
+                method: 'PATCH',
+                body: JSON.stringify(payload)
+            });
 
             await muatDetail();
 
         } catch (error) {
 
-            pesanStatus.textContent = error.message;
-            pesanStatus.classList.remove('d-none');
+            galat(error.message);
 
             tombol.disabled = false;
             tombol.textContent = 'Simpan perubahan status';
         }
     }
-
 
     // =========================================================
     // EVENT LISTENERS
@@ -1028,8 +1527,23 @@ document.addEventListener('DOMContentLoaded', function () {
             ubahStatus(event);
         }
 
+        if (event.target.id === 'form-edit-pengajuan') {
+            simpanEditPengajuan(event);
+        }
+
     });
 
+    konten.addEventListener('click', function (event) {
+
+        if (event.target.closest('#btn-edit-pengajuan')) {
+            bukaModalEdit();
+        }
+
+        if (event.target.closest('#btn-hapus-pengajuan')) {
+            hapusPengajuan();
+        }
+
+    });
 
     // =========================================================
     // INISIALISASI HALAMAN
@@ -1041,4 +1555,3 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 <?= $this->endSection() ?>
-```

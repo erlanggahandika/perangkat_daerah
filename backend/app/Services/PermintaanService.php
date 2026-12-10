@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\ForbiddenException;
+use CodeIgniter\Exceptions\PageNotFoundException;
 use App\Exceptions\InvalidTransitionException;
 use App\Exceptions\ValidationException;
 use App\Models\PermintaanModel;
@@ -95,6 +96,173 @@ class PermintaanService
             $builder->where('p.developer_id', $user['id']);
         }
     }
+
+
+    /**
+ * Mengubah data pengajuan oleh operator.
+ */
+public function ubahPengajuan(
+    int $id,
+    array $user,
+    array $data
+): void {
+    $this->pastikanBolehKelolaPengajuan($id, $user);
+
+    $this->db->transBegin();
+
+    try {
+        $this->db->table('permintaan')
+            ->where('id', $id)
+            ->where(
+                'perangkat_daerah_id',
+                $user['perangkat_daerah_id']
+            )
+            ->where('status', 'diajukan')
+            ->update([
+                'judul' => $data['judul'],
+                'jenis' => $data['jenis'],
+                'deskripsi' => $data['deskripsi'],
+                'target_tanggal' => $data['target_tanggal'] ?: null,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+        // Pastikan permintaan masih ada dan memenuhi kondisi.
+        $masihAda = $this->db->table('permintaan')
+            ->where('id', $id)
+            ->where(
+                'perangkat_daerah_id',
+                $user['perangkat_daerah_id']
+            )
+            ->where('status', 'diajukan')
+            ->countAllResults();
+
+        if ($masihAda !== 1) {
+            throw new InvalidTransitionException(
+                'Permintaan tidak dapat diperbarui.'
+            );
+        }
+
+        if ($this->db->transStatus() === false) {
+            throw new \RuntimeException(
+                'Gagal memperbarui permintaan.'
+            );
+        }
+
+        $this->db->transCommit();
+    } catch (\Throwable $e) {
+        $this->db->transRollback();
+        throw $e;
+    }
+}
+
+
+/**
+ * Menghapus pengajuan oleh operator.
+ */
+public function hapusPengajuan(
+    int $id,
+    array $user
+): void {
+    $this->pastikanBolehKelolaPengajuan($id, $user);
+
+    // Ambil daftar file lampiran sebelum metadata dihapus.
+    $lampiran = $this->db->table('lampiran')
+        ->where('permintaan_id', $id)
+        ->get()
+        ->getResultArray();
+
+    $this->db->transBegin();
+
+    try {
+        // Hapus riwayat status.
+        $this->db->table('riwayat_status')
+            ->where('permintaan_id', $id)
+            ->delete();
+
+        // Hapus metadata lampiran.
+        $this->db->table('lampiran')
+            ->where('permintaan_id', $id)
+            ->delete();
+
+        // Hapus permintaan.
+        $this->db->table('permintaan')
+            ->where('id', $id)
+            ->where(
+                'perangkat_daerah_id',
+                $user['perangkat_daerah_id']
+            )
+            ->where('status', 'diajukan')
+            ->delete();
+
+        if ($this->db->affectedRows() !== 1) {
+            throw new InvalidTransitionException(
+                'Permintaan tidak dapat dihapus.'
+            );
+        }
+
+        if ($this->db->transStatus() === false) {
+            throw new \RuntimeException(
+                'Gagal menghapus permintaan.'
+            );
+        }
+
+        $this->db->transCommit();
+    } catch (\Throwable $e) {
+        $this->db->transRollback();
+        throw $e;
+    }
+
+    // Hapus file fisik setelah transaksi database berhasil.
+    foreach ($lampiran as $file) {
+        $namaFile = basename($file['path']);
+        $path = WRITEPATH . 'uploads/lampiran/' . $namaFile;
+
+        if (is_file($path)) {
+            unlink($path);
+        }
+    }
+}
+
+
+    public function getStatusPermintaan(array $permintaan): bool
+    {
+        return ! in_array(
+            $permintaan['status'],
+            ['diajukan'],
+            true
+        );
+    }
+
+   
+  
+public function getStatistikdataPermintaan(): array
+{
+    $permintaan = model(PermintaanModel::class);
+
+    return [
+        'total' => $permintaan->countAllResults(),
+
+        'diajukan' => $permintaan
+            ->where('status', 'diajukan')
+            ->countAllResults(),
+        'diproses' => $this->db->table('permintaan')
+            ->whereIn('status', [
+                'diverifikasi',
+                'disetujui',
+                'dikerjakan',
+            ])
+            ->countAllResults(),
+
+        'selesai' => $permintaan
+            ->where('status', 'selesai')
+            ->countAllResults(),
+
+        'ditolak' => $permintaan
+            ->where('status', 'ditolak')
+            ->countAllResults(),
+    ];
+}
+
 
     /**
      * Mengambil detail permintaan beserta riwayat status.
@@ -290,169 +458,197 @@ class PermintaanService
      * Mengubah status permintaan sesuai hak akses pengguna.
      */
     public function ubahStatus(
-        array $permintaan,
-        string $ke,
-        array $user,
-        array $input
-    ): void {
-        $id    = (int) $permintaan['id'];
-        $dari  = $permintaan['status'];
-        $peran = $user['peran'];
+    array $permintaan,
+    string $ke,
+    array $user,
+    array $input
+): void {
+    $id    = (int) $permintaan['id'];
+    $dari  = $permintaan['status'];
+    $peran = $user['peran'];
 
-        $update = [
-            'status' => $ke,
+    $update = [
+        'status' => $ke,
+    ];
+
+    $catatan = trim($input['catatan'] ?? '');
+
+    // Hak akses admin.
+    if ($peran === 'admin') {
+        $transisiAdmin = [
+            'diajukan'     => ['diverifikasi', 'ditolak'],
+            'diverifikasi' => ['disetujui', 'ditolak'],
+            'disetujui'    => ['disetujui'],
+            'dikerjakan'   => ['selesai'],
         ];
 
-        $catatan = trim($input['catatan'] ?? '');
+        $diizinkan = $transisiAdmin[$dari] ?? [];
 
-        // Hak akses admin.
-        if ($peran === 'admin') {
-            $transisiAdmin = [
-                'diajukan'     => ['diverifikasi', 'ditolak'],
-                'diverifikasi' => ['disetujui', 'ditolak'],
-                'disetujui'    => ['disetujui'],
-                'dikerjakan'   => ['selesai'],
-            ];
-
-            $diizinkan = $transisiAdmin[$dari] ?? [];
-
-            if (! in_array($ke, $diizinkan, true)) {
-                throw new InvalidTransitionException(
-                    'Admin tidak dapat mengubah status dari '
-                    . $dari . ' menjadi ' . $ke
-                );
-            }
-
-            // Mengatur prioritas permintaan.
-            if (array_key_exists('prioritas', $input)) {
-                $prioritas = $input['prioritas'];
-
-                if (
-                    $prioritas !== null
-                    && ! in_array(
-                        $prioritas,
-                        ['rendah', 'sedang', 'tinggi'],
-                        true
-                    )
-                ) {
-                    throw new ValidationException([
-                        'prioritas' => ['Prioritas tidak valid'],
-                    ]);
-                }
-
-                $update['prioritas'] = $prioritas;
-            }
-
-            // Menugaskan developer.
-            if (array_key_exists('developer_id', $input)) {
-                $developerId = (int) $input['developer_id'];
-
-                $developer = $this->users
-                    ->where('id', $developerId)
-                    ->where('peran', 'developer')
-                    ->first();
-
-                if (! $developer) {
-                    throw new ValidationException([
-                        'developer_id' => [
-                            'Developer tidak ditemukan atau bukan developer',
-                        ],
-                    ]);
-                }
-
-                $update['developer_id'] = $developerId;
-            }
-
-            // Alasan wajib diisi jika permintaan ditolak.
-            if ($ke === 'ditolak') {
-                $alasan = trim(
-                    $input['alasan_penolakan'] ?? ''
-                );
-
-                if ($alasan === '') {
-                    throw new ValidationException([
-                        'alasan_penolakan' => [
-                            'Alasan penolakan wajib diisi',
-                        ],
-                    ]);
-                }
-
-                $update['alasan_penolakan'] = $alasan;
-            }
+        if (! in_array($ke, $diizinkan, true)) {
+            throw new InvalidTransitionException(
+                'Admin tidak dapat mengubah status dari '
+                . $dari . ' menjadi ' . $ke
+            );
         }
 
-        // Hak akses developer.
-        elseif ($peran === 'developer') {
-            $developerId = (int) (
-                $permintaan['developer']['id'] ?? 0
-            );
+        // Mengatur prioritas permintaan.
+        if (array_key_exists('prioritas', $input)) {
+            $prioritas = $input['prioritas'];
 
-            if ($developerId !== (int) $user['id']) {
-                throw new ForbiddenException(
-                    'Permintaan ini tidak ditugaskan kepada Anda'
-                );
-            }
-
-            $transisiDeveloper = [
-                'disetujui'  => ['dikerjakan'],
-                'dikerjakan' => ['dikerjakan', 'selesai'],
+            $daftarPrioritas = [
+                'rendah',
+                'sedang',
+                'tinggi',
             ];
 
-            $diizinkan = $transisiDeveloper[$dari] ?? [];
-
-            if (! in_array($ke, $diizinkan, true)) {
-                throw new InvalidTransitionException(
-                    'Developer tidak dapat mengubah status dari '
-                    . $dari . ' menjadi ' . $ke
-                );
-            }
-
-            if ($ke === 'dikerjakan' && $catatan === '') {
+            if (
+                $prioritas !== null
+                && (
+                    ! is_string($prioritas)
+                    || ! in_array(
+                        $prioritas,
+                        $daftarPrioritas,
+                        true
+                    )
+                )
+            ) {
                 throw new ValidationException([
-                    'catatan' => [
-                        'Catatan perkembangan wajib diisi',
+                    'prioritas' => [
+                        'Prioritas harus berupa rendah, sedang, tinggi, atau null',
                     ],
                 ]);
             }
-        } else {
-            throw new ForbiddenException(
-                'Anda tidak memiliki izin mengubah status'
-            );
+
+            $update['prioritas'] = $prioritas;
         }
 
-        // Menyimpan perubahan status dan riwayat dalam satu transaksi.
-        $this->db->transBegin();
-
-        try {
-            $berhasil = $this->permintaan->update($id, $update);
-
-            if (! $berhasil) {
-                throw new \RuntimeException(
-                    'Gagal memperbarui permintaan'
-                );
-            }
-
-            $this->catatRiwayat(
-                $id,
-                $dari,
-                $ke,
-                (int) $user['id'],
-                $catatan !== '' ? $catatan : null
+        // Menugaskan developer ketika permintaan disetujui.
+        if (
+            $dari === 'diverifikasi'
+            && $ke === 'disetujui'
+        ) {
+            $developerId = filter_var(
+                $input['developer_id'] ?? null,
+                FILTER_VALIDATE_INT
             );
 
-            if ($this->db->transStatus() === false) {
-                throw new \RuntimeException(
-                    'Transaksi perubahan status gagal'
-                );
+            if ($developerId === false || $developerId <= 0) {
+                throw new ValidationException([
+                    'developer_id' => [
+                        'Developer wajib dipilih',
+                    ],
+                ]);
             }
 
-            $this->db->transCommit();
-        } catch (\Throwable $e) {
-            $this->db->transRollback();
+            $developer = $this->users
+                ->where('id', $developerId)
+                ->where('peran', 'developer')
+                ->where('is_active', 1)
+                ->first();
 
-            throw $e;
+            if (! $developer) {
+                throw new ValidationException([
+                    'developer_id' => [
+                        'Developer tidak ditemukan atau tidak aktif',
+                    ],
+                ]);
+            }
+
+            $update['developer_id'] = $developerId;
+        }
+
+        // Alasan wajib diisi jika permintaan ditolak.
+        if ($ke === 'ditolak') {
+            $alasan = trim(
+                $input['alasan_penolakan'] ?? ''
+            );
+
+            if ($alasan === '') {
+                throw new ValidationException([
+                    'alasan_penolakan' => [
+                        'Alasan penolakan wajib diisi',
+                    ],
+                ]);
+            }
+
+            $update['alasan_penolakan'] = $alasan;
         }
     }
+
+    // Hak akses developer.
+    elseif ($peran === 'developer') {
+        $developerId = (int) (
+            $permintaan['developer']['id'] ?? 0
+        );
+
+        if ($developerId !== (int) $user['id']) {
+            throw new ForbiddenException(
+                'Permintaan ini tidak ditugaskan kepada Anda'
+            );
+        }
+
+        $transisiDeveloper = [
+            'disetujui'  => ['dikerjakan'],
+            'dikerjakan' => ['dikerjakan', 'selesai'],
+        ];
+
+        $diizinkan = $transisiDeveloper[$dari] ?? [];
+
+        if (! in_array($ke, $diizinkan, true)) {
+            throw new InvalidTransitionException(
+                'Developer tidak dapat mengubah status dari '
+                . $dari . ' menjadi ' . $ke
+            );
+        }
+
+        // Catatan wajib ketika developer mulai mengerjakan.
+        if ($ke === 'dikerjakan' && $catatan === '') {
+            throw new ValidationException([
+                'catatan' => [
+                    'Catatan perkembangan wajib diisi',
+                ],
+            ]);
+        }
+    } else {
+        throw new ForbiddenException(
+            'Anda tidak memiliki izin mengubah status'
+        );
+    }
+
+    // Menyimpan perubahan status dan riwayat dalam satu transaksi.
+    $this->db->transBegin();
+
+    try {
+        $berhasil = $this->permintaan->update($id, $update);
+
+        if (! $berhasil) {
+            throw new \RuntimeException(
+                'Gagal memperbarui permintaan'
+            );
+        }
+
+        // Mencatat riwayat perubahan status.
+        $this->catatRiwayat(
+            $id,
+            $dari,
+            $ke,
+            (int) $user['id'],
+            $catatan !== '' ? $catatan : null
+        );
+
+        if ($this->db->transStatus() === false) {
+            throw new \RuntimeException(
+                'Transaksi perubahan status gagal'
+            );
+        }
+
+        $this->db->transCommit();
+    } catch (\Throwable $e) {
+        $this->db->transRollback();
+
+        throw $e;
+    }
+}
     
 
     /**
@@ -480,4 +676,46 @@ class PermintaanService
             );
         }
     }
+
+
+    /**
+ * Memastikan operator boleh mengedit atau menghapus permintaan.
+ */
+private function pastikanBolehKelolaPengajuan(
+    int $id,
+    array $user
+): array {
+    if ($user['peran'] !== 'operator') {
+        throw new ForbiddenException(
+            'Hanya operator yang dapat mengelola pengajuan.'
+        );
+    }
+
+    $permintaan = $this->detail($id);
+
+    if (!$permintaan) {
+        throw PageNotFoundException::forPageNotFound(
+            'Permintaan tidak ditemukan.'
+        );
+    }
+
+    // Pastikan permintaan berasal dari perangkat daerah operator.
+    if (
+        (int) $permintaan['perangkat_daerah']['id']
+        !== (int) $user['perangkat_daerah_id']
+    ) {
+        throw new ForbiddenException(
+            'Kamu tidak memiliki akses ke permintaan ini.'
+        );
+    }
+
+    // Hanya permintaan yang belum diverifikasi yang boleh dikelola.
+    if ($permintaan['status'] !== 'diajukan') {
+        throw new InvalidTransitionException(
+            'Permintaan hanya dapat diedit atau dihapus selama statusnya diajukan.'
+        );
+    }
+
+    return $permintaan;
+}
 }

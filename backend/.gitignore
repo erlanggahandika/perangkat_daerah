@@ -1,0 +1,7 @@
+# CodeIgniter writable
+/backend/writable/session/*
+!/backend/writable/session/.gitkeep
+
+/backend/writable/cache/*
+/backend/writable/logs/*
+/backend/writable/debugbar/*

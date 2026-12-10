@@ -27,6 +27,7 @@ class Filters extends BaseFilters
     public array $aliases = [
         'auth' => \App\Filters\AuthFilter::class,
         'role' => \App\Filters\RoleFilter::class,
+        'webauth' => \App\Filters\WebAuth::class,
         'throttle' => \App\Filters\ThrottleFilter::class,
         'csrf'          => CSRF::class,
         'toolbar'       => DebugToolbar::class,
