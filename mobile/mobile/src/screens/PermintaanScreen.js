@@ -13,6 +13,7 @@ import {
   formatTanggal,
   teks,
 } from '../utils/permintaan';
+import TambahSheet from '../components/TambahSheet';
 
 const PER_HALAMAN = 10;
 
@@ -264,6 +265,8 @@ export default function PermintaanScreen({ onOpen, refreshKey = 0 }) {
   const [statsHidden, setStatsHidden] = useState(false);
 
   const [refreshing, setRefreshing] = useState(false);
+  const [tambah, setTambah] = useState(false);
+  const isOperator = String(user?.peran || '').toLowerCase() === 'operator';
   const scrollRef = useRef(null);
   const listY = useRef(0);
   const listReq = useRef(0);
@@ -339,6 +342,7 @@ export default function PermintaanScreen({ onOpen, refreshKey = 0 }) {
     : `${formatAngka(total)} permintaan ditemukan`;
 
   return (
+    <>
     <ScrollView
       ref={scrollRef}
       style={styles.flex}
@@ -357,6 +361,11 @@ export default function PermintaanScreen({ onOpen, refreshKey = 0 }) {
           {user?.name} • {user?.peran || '-'}
         </Text>
         {!loading && !error && <Text style={styles.summary}>{summary}</Text>}
+        {isOperator && (
+          <Pressable onPress={() => setTambah(true)} accessibilityRole="button" style={[styles.pageBtn, { marginTop: 20, flex: 0, alignSelf: 'flex-start', paddingHorizontal: 16, minHeight: 44 }]}>
+            <Text style={styles.pageBtnText}>+ Tambah permintaan</Text>
+          </Pressable>
+        )}
       </View>
 
       {/* Statistik admin */}
@@ -440,6 +449,19 @@ export default function PermintaanScreen({ onOpen, refreshKey = 0 }) {
         </View>
       </View>
     </ScrollView>
+
+    <TambahSheet
+      visible={tambah}
+      onClose={() => setTambah(false)}
+      onSaved={() => {
+        setTambah(false);
+        setStatus('');
+        setPage(1);
+        // Kalau sudah di halaman 1 tanpa filter, muat ulang manual.
+        if (page === 1 && !status) loadList();
+      }}
+    />
+    </>
   );
 }
 
