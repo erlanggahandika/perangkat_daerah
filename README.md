@@ -4,6 +4,13 @@ Prototipe sistem untuk mencatat, memverifikasi, memprioritaskan, menugaskan, dan
 
 Proyek ini dikembangkan sebagai bagian dari **Tugas Proyek Seleksi Tenaga Ahli Full Stack Developer, Dinas Komunikasi dan Informatika Kabupaten Lampung Utara Tahun 2026**.
 
+Akses Web:
+https://erlangga-interview.showcasebyerlangga.my.id/
+
+Akses Aplikasi:
+https://expo.dev/accounts/erlanggahandika/projects/mobile/builds/ad0def1a-528b-4ac8-8234-a9f73929dfa8
+
+
 > **Catatan:** Proyek ini merupakan prototipe untuk kebutuhan seleksi. Seluruh data pengguna, perangkat daerah, dan permintaan yang digunakan merupakan data simulasi.
 
 ---
@@ -19,6 +26,12 @@ Proyek ini dikembangkan sebagai bagian dari **Tugas Proyek Seleksi Tenaga Ahli F
 - [Instalasi Menggunakan Docker](#instalasi-menggunakan-docker)
 - [Instalasi Manual](#instalasi-manual)
 - [Konfigurasi Aplikasi Mobile](#konfigurasi-aplikasi-mobile)
+  - [Struktur Aplikasi Mobile Secara Kasar](#struktur-aplikasi-mobile)
+  - [Instalasi Dependensi Mobile](#instalasi-dependensi-mobile)
+  - [Konfigurasi API](#konfigurasi-api)
+  - [Menjalankan Aplikasi Mobile](#menjalankan-aplikasi-mobile)
+  - [Autentikasi dan Penyimpanan Token](#autentikasi-dan-penyimpanan-token)
+- [Build APK Android Menggunakan EAS Build](#build-apk-android-menggunakan-eas-build)
 - [Basis Data](#basis-data)
 - [Alur Bisnis](#alur-bisnis)
 - [Hak Akses Pengguna](#hak-akses-pengguna)
@@ -66,6 +79,7 @@ Setiap permintaan memiliki informasi, status, penanggung jawab, lampiran, dan ri
 - Melihat daftar permintaan.
 - Melihat informasi detail permintaan.
 - Memperbarui informasi permintaan sesuai hak akses.
+- Menghapus pengajuan sesuai ketentuan.
 - Memantau status dan progres penanganan.
 
 ### 2. Verifikasi dan Persetujuan
@@ -96,10 +110,13 @@ Setiap permintaan memiliki informasi, status, penanggung jawab, lampiran, dan ri
 - Mengunggah dokumen pendukung permintaan.
 - Menyimpan berkas pada direktori penyimpanan aplikasi.
 - Menghubungkan lampiran dengan permintaan terkait.
+- Melihat atau melakukan preview lampiran.
 
 ### 6. Aplikasi Web dan Mobile
 
 Sistem dikembangkan dengan pendekatan backend terpusat yang menyediakan layanan untuk aplikasi web dan aplikasi mobile.
+
+Aplikasi web menggunakan CodeIgniter 4, sedangkan aplikasi mobile dikembangkan menggunakan React Native dengan Expo. Keduanya berkomunikasi dengan backend melalui REST API.
 
 ---
 
@@ -111,14 +128,20 @@ Sistem dikembangkan dengan pendekatan backend terpusat yang menyediakan layanan 
 | Framework Backend | CodeIgniter 4 |
 | Database | MySQL |
 | Web Interface | PHP, HTML, CSS, JavaScript, Bootstrap |
-| Mobile | React Native dengan Expo |
+| Mobile Framework | React Native |
+| Mobile Development Platform | Expo |
+| Mobile Language | JavaScript |
+| HTTP Client | Axios |
+| Secure Token Storage | Expo SecureStore |
+| Local Storage | AsyncStorage |
 | API | REST API |
 | Containerization | Docker |
 | Web Server | Apache |
 | Database Management | phpMyAdmin |
+| Android Build Service | Expo Application Services (EAS Build) |
 | Version Control | Git |
 
-Versi pustaka dan dependensi mengikuti konfigurasi pada `composer.json` dan `package.json` masing-masing aplikasi.
+Versi pustaka dan dependensi mengikuti konfigurasi pada `composer.json` dan `mobile/package.json`.
 
 ---
 
@@ -131,29 +154,29 @@ Aplikasi backend menangani antarmuka web, REST API, autentikasi, validasi, prose
 Aplikasi mobile menggunakan REST API yang disediakan oleh backend untuk mengakses data dan menjalankan proses sesuai hak akses pengguna.
 
 ```text
-                    PENGGUNA
-                       |
-           +-----------+-----------+
-           |                       |
-           v                       v
-      APLIKASI WEB           APLIKASI MOBILE
-      CodeIgniter 4          React Native Expo
-           |                       |
-           +-----------+-----------+
-                       |
-                       v
-              REST API BACKEND
-                CodeIgniter 4
-                       |
-          +------------+------------+
-          |            |            |
-          v            v            v
-      Controllers   Services     Models
-          |            |            |
-          +------------+------------+
-                       |
-                       v
-                  MySQL Database
+                       PENGGUNA
+                          |
+              +-----------+-----------+
+              |                       |
+              v                       v
+         APLIKASI WEB           APLIKASI MOBILE
+         CodeIgniter 4          React Native Expo
+              |                       |
+              +-----------+-----------+
+                          |
+                          v
+                  REST API BACKEND
+                    CodeIgniter 4
+                          |
+             +------------+------------+
+             |            |            |
+             v            v            v
+         Controllers   Services     Models
+             |            |            |
+             +------------+------------+
+                          |
+                          v
+                     MySQL Database
 ```
 
 ### Penjelasan Komponen
@@ -173,7 +196,7 @@ Menangani seluruh proses utama aplikasi, meliputi:
 
 **Aplikasi Mobile**
 
-Aplikasi React Native Expo berkomunikasi dengan backend melalui REST API. Dengan demikian, aturan bisnis dan pengelolaan data tetap berada di backend.
+Aplikasi React Native dengan Expo berkomunikasi dengan backend melalui REST API. Pengelolaan autentikasi, penyimpanan token, dan komunikasi HTTP dilakukan melalui modul yang terpisah agar lebih mudah dipelihara.
 
 **Database**
 
@@ -202,6 +225,7 @@ erlangga_interview_base/
 │   │   └── Views/
 │   │
 │   ├── public/
+│   ├── tests/
 │   ├── writable/
 │   ├── vendor/
 │   ├── .env
@@ -210,7 +234,28 @@ erlangga_interview_base/
 │   └── Dockerfile
 │
 ├── mobile/
-│   └── expo/
+│   ├── assets/
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── client.js
+│   │   ├── context/
+│   │   │   └── AuthContext.js
+│   │   ├── screens/
+│   │   │   ├── LoginScreen.js
+│   │   │   └── HomeScreen.js
+│   │   ├── storage/
+│   │   │   └── tokenStorage.js
+│   │   └── theme.js
+│   │
+│   ├── .env
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── App.js
+│   ├── app.json
+│   ├── eas.json
+│   ├── index.js
+│   ├── package.json
+│   └── package-lock.json
 │
 ├── docs/
 │   ├── erd/
@@ -218,17 +263,20 @@ erlangga_interview_base/
 │   ├── screenshots/
 │   │   ├── web/
 │   │   └── mobile/
-│   └── pernyataan-ai.md
+│   ├── pernyataan-ai.md
+│   └── arsitektur-sistem.md
 │
 ├── release/
+│   └── permintaan-app.apk
 │
 ├── docker-compose.yml
 ├── .env
 ├── .env.example
+├── .gitignore
 └── README.md
 ```
 
-> Struktur di atas merupakan gambaran direktori utama. Beberapa direktori dapat berisi subdirektori atau berkas tambahan sesuai implementasi.
+> Struktur di atas merupakan gambaran direktori utama. Direktori `node_modules/` dan `vendor/` merupakan direktori dependensi yang dihasilkan melalui proses instalasi dan tidak perlu dimasukkan ke repository apabila sudah diatur dalam `.gitignore`.
 
 ---
 
@@ -236,13 +284,15 @@ erlangga_interview_base/
 
 Untuk menjalankan proyek, diperlukan:
 
-- Docker dan Docker Compose.
 - Git.
-- Composer (untuk instalasi manual).
+- Docker dan Docker Compose.
+- Composer untuk instalasi manual.
 - PHP 8.3 atau versi yang kompatibel dengan konfigurasi proyek.
 - MySQL 8 atau MariaDB yang kompatibel.
-- Node.js dan npm untuk aplikasi mobile.
+- Node.js versi yang didukung oleh versi Expo pada proyek.
+- npm.
 - Android Studio atau perangkat Android untuk menjalankan aplikasi mobile.
+- Akun Expo untuk melakukan build menggunakan EAS Build.
 
 ---
 
@@ -332,6 +382,8 @@ docker compose logs -f
 docker compose exec web composer install
 ```
 
+Nama service `web` harus disesuaikan apabila berbeda pada `docker-compose.yml`.
+
 ### 6. Jalankan Database Migration
 
 ```bash
@@ -352,9 +404,9 @@ Ganti `NamaSeeder` dengan nama class seeder yang tersedia.
 
 | Layanan | URL |
 |---|---|
-| Aplikasi Web dan API | http://localhost:8080 |
-| REST API | http://localhost:8080/api |
-| phpMyAdmin | http://localhost:8081 |
+| Aplikasi Web dan API | `http://localhost:8080` |
+| REST API | `http://localhost:8080/api` |
+| phpMyAdmin | `http://localhost:8081` |
 
 Port mengikuti konfigurasi pada `docker-compose.yml`.
 
@@ -421,23 +473,106 @@ http://localhost:8080
 
 ## Konfigurasi Aplikasi Mobile
 
-Aplikasi mobile berada pada direktori:
+Aplikasi mobile dikembangkan menggunakan React Native dengan Expo dan berada pada direktori:
 
 ```text
-mobile/expo/
+mobile/
 ```
 
-### 1. Instal Dependensi
+Pengembangan aplikasi menggunakan JavaScript dengan pemisahan modul API, autentikasi, penyimpanan token, tampilan, dan konfigurasi tema.
+
+### Struktur Aplikasi Mobile
+
+```text
+mobile/
+├── assets/
+│   └── icon, splash, dan aset aplikasi
+│
+├── src/
+│   ├── api/
+│   │   └── client.js
+│   │
+│   ├── context/
+│   │   └── AuthContext.js
+│   │
+│   ├── screens/
+│   │   ├── LoginScreen.js
+│   │   └── HomeScreen.js
+│   │
+│   ├── storage/
+│   │   └── tokenStorage.js
+│   │
+│   └── theme.js
+│
+├── .env
+├── .env.example
+├── .gitignore
+├── App.js
+├── app.json
+├── eas.json
+├── index.js
+├── package.json
+└── package-lock.json
+```
+
+### Penjelasan Modul
+
+| File | Fungsi |
+|---|---|
+| `App.js` | Komponen utama aplikasi dan integrasi provider. |
+| `index.js` | Entry point aplikasi Expo. |
+| `src/api/client.js` | Konfigurasi Axios dan interceptor autentikasi. |
+| `src/context/AuthContext.js` | Mengelola status autentikasi, login, dan logout. |
+| `src/screens/LoginScreen.js` | Tampilan autentikasi pengguna. |
+| `src/screens/HomeScreen.js` | Halaman utama setelah pengguna berhasil login. |
+| `src/storage/tokenStorage.js` | Mengelola penyimpanan dan pengambilan token. |
+| `src/theme.js` | Konfigurasi warna, font, dan spacing. |
+| `app.json` | Konfigurasi aplikasi Expo. |
+| `eas.json` | Konfigurasi profil build EAS. |
+
+### Instalasi Dependensi Mobile
+
+Masuk ke direktori mobile:
 
 ```bash
-cd mobile/expo
+cd mobile
+```
 
+Instal dependensi:
+
+```bash
 npm install
 ```
 
-### 2. Konfigurasi API
+Instal library yang digunakan aplikasi:
 
-Sesuaikan alamat backend dengan lingkungan yang digunakan.
+```bash
+npm install axios
+```
+
+```bash
+npx expo install expo-secure-store @react-native-async-storage/async-storage expo-font @expo-google-fonts/inter react-native-safe-area-context
+```
+
+Versi dependensi mengikuti kompatibilitas Expo SDK yang digunakan proyek.
+
+### Konfigurasi API
+
+Aplikasi mobile menggunakan variabel environment `EXPO_PUBLIC_API_URL` untuk menentukan alamat backend.
+
+Buat file `.env` berdasarkan `.env.example`:
+
+```bash
+cp .env.example .env
+```
+
+Contoh isi `.env`:
+
+```env
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8080/api
+```
+
+Alamat backend disesuaikan dengan lingkungan yang digunakan.
 
 | Lingkungan | Base URL |
 |---|---|
@@ -445,15 +580,207 @@ Sesuaikan alamat backend dengan lingkungan yang digunakan.
 | iOS Simulator | `http://localhost:8080/api` |
 | Perangkat Android fisik | `http://IP-KOMPUTER:8080/api` |
 
-Untuk perangkat fisik, pastikan perangkat dan komputer berada pada jaringan yang sama.
+Untuk perangkat fisik, pastikan perangkat dan komputer berada pada jaringan yang sama serta backend dapat diakses melalui alamat IP komputer.
 
-### 3. Jalankan Expo
+> `localhost` pada perangkat fisik merujuk ke perangkat itu sendiri, bukan komputer yang menjalankan backend.
+
+### Menjalankan Aplikasi Mobile
+
+Pastikan backend sudah berjalan, kemudian jalankan:
 
 ```bash
+cd mobile
+
 npx expo start
 ```
 
-Jalankan aplikasi menggunakan emulator Android atau perangkat yang mendukung Expo.
+Untuk menjalankan pada Android Emulator:
+
+```bash
+npx expo start --android
+```
+
+Untuk menjalankan pada iOS Simulator:
+
+```bash
+npx expo start --ios
+```
+
+Perintah simulator membutuhkan lingkungan pengembangan yang sesuai dengan platform tersebut.
+
+### Autentikasi dan Penyimpanan Token
+
+Aplikasi mobile menggunakan Bearer Token untuk berkomunikasi dengan REST API backend.
+
+Pengelolaan autentikasi dipisahkan melalui `AuthContext.js`, sedangkan penyimpanan token ditangani oleh `tokenStorage.js`.
+
+Mekanisme penyimpanan:
+
+- **Expo SecureStore:** menyimpan token autentikasi secara aman pada perangkat Android dan iOS.
+- **AsyncStorage:** menyimpan informasi lokal non-sensitif, seperti data profil pengguna.
+- **Axios Interceptor:** menyertakan token pada request API yang membutuhkan autentikasi.
+- **Session Restoration:** memulihkan sesi pengguna ketika aplikasi dibuka kembali.
+- **Unauthorized Handling:** menangani respons HTTP 401 dengan mengakhiri sesi autentikasi pengguna.
+
+Pada platform web, penyimpanan token menggunakan fallback yang sesuai karena Expo SecureStore ditujukan untuk platform native.
+
+---
+
+## Build APK Android Menggunakan EAS Build
+
+Aplikasi mobile menggunakan Expo Application Services (EAS) untuk melakukan proses build Android di cloud.
+
+Dengan EAS Build, proses kompilasi aplikasi Android tidak harus dilakukan secara lokal menggunakan Android Studio.
+
+### 1. Instalasi dan Pemeriksaan EAS CLI
+
+EAS CLI dapat dijalankan menggunakan `npx` sehingga tidak perlu memasang paket secara global.
+
+```bash
+npx eas-cli@latest --version
+```
+
+### 2. Login ke Akun Expo
+
+```bash
+npx eas-cli@latest login
+```
+
+Masukkan akun Expo yang digunakan untuk proses build.
+
+### 3. Konfigurasi EAS Build
+
+Pastikan berada di direktori aplikasi mobile:
+
+```bash
+cd mobile
+```
+
+Jalankan:
+
+```bash
+npx eas-cli@latest build:configure
+```
+
+Pilih platform:
+
+```text
+Android
+```
+
+Setelah konfigurasi berhasil, proyek akan memiliki file `eas.json`.
+
+### 4. Konfigurasi Profil Build
+
+Contoh konfigurasi `eas.json`:
+
+```json
+{
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  }
+}
+```
+
+Keterangan profil:
+
+| Profil | Fungsi |
+|---|---|
+| `development` | Build untuk pengembangan dengan development client. |
+| `preview` | Build APK untuk pengujian dan instalasi langsung pada perangkat Android. |
+| `production` | Build Android App Bundle (AAB) untuk distribusi produksi. |
+
+Profil `preview` digunakan untuk menghasilkan APK yang dapat dipasang langsung pada perangkat Android.
+
+### 5. Periksa Konfigurasi Aplikasi
+
+Pastikan `app.json` memiliki identitas aplikasi Android yang valid.
+
+Contoh:
+
+```json
+{
+  "expo": {
+    "name": "Permintaan App",
+    "slug": "permintaan-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "id.myapp.permintaan"
+    }
+  }
+}
+```
+
+Ganti `android.package` dengan application ID yang unik dan sesuai identitas proyek.
+
+Jika `app.json` sudah memiliki konfigurasi lain, cukup sesuaikan properti yang diperlukan tanpa menghapus konfigurasi yang sudah ada.
+
+### 6. Jalankan Build APK
+
+Pastikan backend URL dan konfigurasi aplikasi sudah sesuai dengan lingkungan pengujian.
+
+Kemudian jalankan:
+
+```bash
+npx eas-cli@latest build --platform android --profile preview
+```
+
+EAS akan menjalankan proses build di cloud.
+
+Proses ini dapat memerlukan waktu beberapa menit atau lebih, tergantung antrean dan proses kompilasi.
+
+### 7. Unduh APK
+
+Setelah proses build selesai, EAS akan memberikan tautan hasil build.
+
+Unduh file APK melalui tautan tersebut.
+
+Simpan APK pada direktori repository:
+
+```text
+release/permintaan-app.apk
+```
+
+Struktur hasil pengumpulan:
+
+```text
+erlangga_interview_base/
+├── backend/
+├── mobile/
+├── docs/
+├── release/
+│   └── permintaan-app.apk
+├── docker-compose.yml
+└── README.md
+```
+
+### 8. Instalasi APK pada Android
+
+APK dapat dipindahkan ke perangkat Android dan dipasang secara langsung.
+
+Pastikan perangkat mengizinkan instalasi aplikasi dari sumber yang digunakan.
+
+Setelah instalasi, jalankan aplikasi dan pastikan backend dapat diakses dari perangkat tersebut.
+
+> **Catatan:** Build `preview` menghasilkan APK untuk pengujian internal. Pastikan URL backend yang digunakan aplikasi dapat dijangkau dari perangkat Android. Jangan menggunakan alamat `localhost` komputer pada konfigurasi APK untuk perangkat fisik.
 
 ---
 
@@ -503,24 +830,24 @@ Alur utama pengelolaan permintaan:
             +---------+---------+
             |                   |
             v                   v
-        DITOLAK              DIVERIFIKASI
-                                    |
-                                    v
-                                PERSETUJUAN
-                                    |
-                         +----------+----------+
-                         |                     |
-                         v                     v
-                      DITOLAK              DISETUJUI
-                                                |
-                                                v
-                                        PENUGASAN DEVELOPER
-                                                |
-                                                v
-                                            DIKERJAKAN
-                                                |
-                                                v
-                                             SELESAI
+         DITOLAK            DIVERIFIKASI
+                                |
+                                v
+                            PERSETUJUAN
+                                |
+                     +----------+----------+
+                     |                     |
+                     v                     v
+                  DITOLAK              DISETUJUI
+                                            |
+                                            v
+                                    PENUGASAN DEVELOPER
+                                            |
+                                            v
+                                        DIKERJAKAN
+                                            |
+                                            v
+                                          SELESAI
 ```
 
 ### Penjelasan Status
@@ -657,6 +984,8 @@ Endpoint login menggunakan filter `throttle` untuk membatasi percobaan login mak
 | GET | `/api/permintaan` | Mengambil daftar permintaan sesuai ruang lingkup akses pengguna. | Terautentikasi |
 | GET | `/api/permintaan/{id}` | Mengambil detail permintaan berdasarkan ID. | Terautentikasi |
 | POST | `/api/permintaan` | Membuat pengajuan permintaan baru. | Operator |
+| PUT | `/api/permintaan/{id}` | Memperbarui pengajuan yang memenuhi ketentuan. | Operator |
+| DELETE | `/api/permintaan/{id}` | Menghapus pengajuan yang memenuhi ketentuan. | Operator |
 
 ### 3. Pengelolaan Status Permintaan
 
@@ -672,10 +1001,11 @@ Pada proses persetujuan, admin dapat menentukan prioritas dan developer yang ber
 
 | Method | Endpoint | Fungsi | Hak Akses |
 |---|---|---|---|
-| POST | `/api/permintaan/{id}/lampiran` | Mengunggah lampiran untuk permintaan tertentu. | Pengguna yang berhak melihat permintaan |
-| GET | `/api/permintaan/{id}/lampiran/{lampiran_id}` | Melihat atau melakukan preview lampiran. | Pengguna yang berhak melihat permintaan |
+| POST | `/api/permintaan/{id}/lampiran` | Mengunggah lampiran untuk permintaan tertentu. | Terautentikasi dan berhak mengakses permintaan |
+| GET | `/api/permintaan/{id}/lampiran/{lampiran_id}` | Melihat atau melakukan preview lampiran. | Terautentikasi dan berhak mengakses permintaan |
 
-Endpoint preview menggunakan dua parameter:
+Parameter preview:
+
 - `id`: ID permintaan.
 - `lampiran_id`: ID lampiran.
 
@@ -683,7 +1013,9 @@ Endpoint preview menggunakan dua parameter:
 
 | Method | Endpoint | Fungsi | Hak Akses |
 |---|---|---|---|
-| GET | `/api/getdeveloper` | Mengambil data developer untuk kebutuhan pilihan penugasan developer. | Admin dan Developer |
+| GET | `/api/data-statistik-admin` | Mengambil data statistik admin. | Admin |
+| GET | `/api/getdeveloper` | Mengambil data developer untuk kebutuhan penugasan. | Admin |
+| GET | `/api/get-data-users` | Mengambil data pengguna. | Admin |
 
 ## Contoh Penggunaan API
 
@@ -728,8 +1060,6 @@ curl -X GET http://localhost:8080/api/me \
   -H "Authorization: Bearer TOKEN_PENGGUNA" \
   -H "Accept: application/json"
 ```
-
-Digunakan untuk mengetahui identitas dan informasi pengguna yang sedang terautentikasi.
 
 ### 3. Mengambil Daftar Permintaan
 
@@ -787,13 +1117,57 @@ curl -X POST http://localhost:8080/api/permintaan \
   -d '{
     "judul": "Pengembangan Aplikasi Pelayanan",
     "deskripsi": "Permintaan pengembangan aplikasi pelayanan berbasis web",
-    "tujuan": "Mempermudah proses pelayanan masyarakat"
+    "jenis": "Aplikasi Web",
+    "target_tanggal": "2027-01-30"
   }'
 ```
 
-Nama field pada contoh perlu disesuaikan dengan validasi input pada `PermintaanController::store()`.
+Nama field dan format tanggal harus mengikuti validasi input aktual pada controller dan service.
 
-### 6. Memperbarui Status Permintaan
+### 6. Memperbarui Pengajuan
+
+**Endpoint:**
+
+```http
+PUT /api/permintaan/{id}
+```
+
+Endpoint ini digunakan oleh operator untuk memperbarui pengajuan yang masih berstatus `diajukan` dan berada dalam ruang lingkup perangkat daerahnya.
+
+**Request:**
+
+```bash
+curl -X PUT http://localhost:8080/api/permintaan/1 \
+  -H "Authorization: Bearer TOKEN_OPERATOR" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "judul": "Pengembangan Aplikasi Pelayanan",
+    "jenis": "Aplikasi Web",
+    "deskripsi": "Pembaruan kebutuhan pengembangan aplikasi",
+    "target_tanggal": "2027-02-15"
+  }'
+```
+
+### 7. Menghapus Pengajuan
+
+**Endpoint:**
+
+```http
+DELETE /api/permintaan/{id}
+```
+
+Penghapusan hanya dapat dilakukan oleh operator apabila pengajuan memenuhi ketentuan penghapusan pada backend.
+
+**Request:**
+
+```bash
+curl -X DELETE http://localhost:8080/api/permintaan/1 \
+  -H "Authorization: Bearer TOKEN_OPERATOR" \
+  -H "Accept: application/json"
+```
+
+### 8. Memperbarui Status Permintaan
 
 **Endpoint:**
 
@@ -830,7 +1204,7 @@ curl -X PATCH http://localhost:8080/api/permintaan/1/status \
 ```json
 {
   "status": "ditolak",
-  "catatan": "Permintaan belum memenuhi persyaratan."
+  "alasan_penolakan": "Permintaan belum memenuhi persyaratan."
 }
 ```
 
@@ -852,11 +1226,27 @@ curl -X PATCH http://localhost:8080/api/permintaan/1/status \
 }
 ```
 
-> Nama field catatan dan bentuk payload harus mengikuti validasi aktual pada controller dan service. Contoh di atas menggambarkan data yang dikirim untuk setiap proses, bukan jaminan bahwa seluruh nama field sudah identik dengan implementasi.
+> Nama field pada contoh payload harus dicocokkan dengan validasi aktual pada controller dan service. Perubahan status tetap mengikuti transisi yang diperbolehkan backend.
 
-Perubahan status harus mengikuti transisi yang diperbolehkan backend. Request dengan transisi tidak valid akan ditolak.
+### 9. Mengambil Data Statistik Admin
 
-### 7. Mengambil Data Developer
+**Endpoint:**
+
+```http
+GET /api/data-statistik-admin
+```
+
+**Request:**
+
+```bash
+curl -X GET http://localhost:8080/api/data-statistik-admin \
+  -H "Authorization: Bearer TOKEN_ADMIN" \
+  -H "Accept: application/json"
+```
+
+Endpoint ini digunakan untuk mengambil data statistik yang diperlukan pada halaman admin.
+
+### 10. Mengambil Data Developer
 
 **Endpoint:**
 
@@ -874,7 +1264,25 @@ curl -X GET http://localhost:8080/api/getdeveloper \
 
 Digunakan untuk mengambil daftar developer yang dapat ditampilkan pada pilihan penugasan developer.
 
-### 8. Mengunggah Lampiran
+### 11. Mengambil Data Pengguna
+
+**Endpoint:**
+
+```http
+GET /api/get-data-users
+```
+
+**Request:**
+
+```bash
+curl -X GET http://localhost:8080/api/get-data-users \
+  -H "Authorization: Bearer TOKEN_ADMIN" \
+  -H "Accept: application/json"
+```
+
+Endpoint ini digunakan untuk mengambil data pengguna oleh admin.
+
+### 12. Mengunggah Lampiran
 
 **Endpoint:**
 
@@ -899,9 +1307,7 @@ Keterangan:
 - `/path/ke/dokumen.pdf` merupakan lokasi file yang akan diunggah.
 - `lampiran` merupakan contoh nama field file. Sesuaikan dengan implementasi controller apabila berbeda.
 
-Backend akan memproses file dan menghubungkannya dengan permintaan terkait sesuai validasi yang diterapkan.
-
-### 9. Melihat Lampiran
+### 13. Melihat Lampiran
 
 **Endpoint:**
 
@@ -916,16 +1322,9 @@ curl -X GET http://localhost:8080/api/permintaan/1/lampiran/1 \
   -H "Authorization: Bearer TOKEN_PENGGUNA"
 ```
 
-Parameter:
-
-| Parameter | Keterangan |
-|---|---|
-| `id` | ID permintaan. |
-| `lampiran_id` | ID lampiran yang ingin dilihat. |
-
 Endpoint ini digunakan untuk menampilkan atau melakukan preview dokumen maupun gambar yang terkait dengan permintaan.
 
-### 10. Logout
+### 14. Logout
 
 **Endpoint:**
 
@@ -985,7 +1384,7 @@ Berkas lampiran dikelola oleh backend dan disimpan pada direktori penyimpanan ap
 Lokasi penyimpanan:
 
 ```text
-backend/writable/uploads/
+backend/writable/uploads/lampiran/
 ```
 
 Informasi berkas disimpan dalam database dan dihubungkan dengan permintaan terkait.
@@ -1001,6 +1400,7 @@ Aspek pengujian meliputi:
 - Autentikasi pengguna.
 - Pembatasan akses berdasarkan peran.
 - Pengajuan permintaan.
+- Pembaruan dan penghapusan pengajuan.
 - Verifikasi permintaan.
 - Penolakan permintaan.
 - Persetujuan dan penentuan prioritas.
@@ -1012,6 +1412,7 @@ Aspek pengujian meliputi:
 - Penanganan request tanpa autentikasi.
 - Penanganan request tanpa izin.
 - Penanganan endpoint yang tidak ditemukan.
+- Pengujian komunikasi aplikasi mobile dengan backend.
 
 Dokumentasi pengujian API dapat ditempatkan pada:
 
@@ -1048,6 +1449,7 @@ Dokumentasi pendukung proyek disimpan dalam direktori `docs/`.
 | `docs/screenshots/web/` | Dokumentasi tampilan aplikasi web. |
 | `docs/screenshots/mobile/` | Dokumentasi tampilan aplikasi mobile. |
 | `docs/pernyataan-ai.md` | Pernyataan penggunaan AI dalam pengembangan proyek. |
+| `docs/arsitektur-sistem.md` | Dokumentasi arsitektur sistem. |
 
 ---
 
@@ -1084,10 +1486,12 @@ docs/pernyataan-ai.md
 | Riwayat perubahan status | Dikembangkan |
 | Pengelolaan lampiran | Dikembangkan |
 | Antarmuka web | Dikembangkan |
-| Aplikasi mobile Expo | Dikembangkan |
-| Docker | Dikembangkan |
+| Aplikasi mobile React Native Expo | Dikembangkan |
+| Integrasi REST API mobile | Dikembangkan |
+| Konfigurasi EAS Build | Dikembangkan |
+| Build APK Android | Dikembangkan |
 | Dokumentasi API | Dikembangkan |
-| Pengujian menyeluruh | Perlu dilengkapi |
+
 
 Status pada tabel ini tidak menggantikan hasil pengujian. Setiap fitur perlu diverifikasi melalui aplikasi dan API sebelum dinyatakan selesai sepenuhnya.
 
@@ -1103,7 +1507,7 @@ Status pada tabel ini tidak menggantikan hasil pengujian. Setiap fitur perlu div
 
 **Repository:**
 
-https://github.com/erlanggahandika/interview
+https://github.com/erlanggahandika/perangkat_daerah
 
 **Tag Snapshot:**
 
@@ -1116,14 +1520,8 @@ snapshot-10des
 File APK aplikasi mobile dapat ditempatkan pada direktori:
 
 ```text
-release/
+release/permintaan-app.apk
 ```
-
 
 ---
 
-## Penutup
-
-Proyek ini merupakan prototipe sistem pengelolaan permintaan pengembangan aplikasi yang mengintegrasikan proses pengajuan, verifikasi, persetujuan, penugasan, pengerjaan, hingga penyelesaian permintaan dalam satu sistem.
-
-Dengan backend terpusat dan dukungan REST API, sistem dirancang agar dapat digunakan melalui aplikasi web maupun mobile dengan pengelolaan data dan aturan bisnis yang konsisten.
