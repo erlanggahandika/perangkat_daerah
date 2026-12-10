@@ -41,6 +41,8 @@ export function errorMessage(error) {
   if (res.status === 403) return 'Anda tidak memiliki akses ke data ini.';
   if (res.status === 404) return 'Data tidak ditemukan.';
   const msg = res.data?.message;
+  const rincian = Object.values(res.data?.errors || {}).flat().filter(Boolean).join(' ');
+  if (rincian) return rincian;
   if (typeof msg === 'string' && msg) return msg;
   return 'Server sedang bermasalah. Coba lagi beberapa saat.';
 }

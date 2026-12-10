@@ -10,9 +10,6 @@ import { JENIS_LABEL, STATUS_COLOR, STATUS_VALID, errorMessage, formatTanggal, t
 // Peran yang boleh mengubah status. Server tetap memvalidasi (403 jika ditolak).
 const PERAN_UBAH_STATUS = ['admin', 'developer'];
 
-// PATCH ke endpoint ini. Samakan dengan route CodeIgniter Anda bila berbeda.
-const endpointStatus = (id) => `/api/permintaan/${encodeURIComponent(id)}/status`;
-
 function Field({ index, label, children }) {
   return (
     <View style={styles.field}>
@@ -29,7 +26,10 @@ function Field({ index, label, children }) {
 export default function DetailScreen({ item, onBack, onStatusChanged }) {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const bolehUbah = PERAN_UBAH_STATUS.includes(String(user?.peran || '').toLowerCase());
+  const peran = String(user?.peran || '').toLowerCase();
+  const bolehUbah = PERAN_UBAH_STATUS.includes(peran);
+  const [developers, setDevelopers] = useState([]);
+  const [developersFailed, setDevelopersFailed] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -55,14 +55,27 @@ export default function DetailScreen({ item, onBack, onStatusChanged }) {
     load();
   }, [load]);
 
-  const simpanStatus = async (statusBaru) => {
+  // Daftar developer hanya untuk admin.
+  useEffect(() => {
+    if (peran !== 'admin') return;
+    api
+      .get('/api/getdeveloper')
+      .then(({ data: body }) => {
+        setDevelopers(Array.isArray(body?.data) ? body.data : []);
+        setDevelopersFailed(false);
+      })
+      .catch(() => setDevelopersFailed(true));
+  }, [peran]);
+
+  const simpanStatus = async ({ penugasan, payload }) => {
     setSaving(true);
     setSaveError('');
     try {
-      await api.patch(endpointStatus(item.id), { status: statusBaru });
-      setData((d) => ({ ...d, status: statusBaru }));
+      const aksi = penugasan ? 'penugasan' : 'status';
+      await api.patch(`/api/permintaan/${encodeURIComponent(item.id)}/${aksi}`, payload);
       setSheetOpen(false);
       onStatusChanged?.();
+      await load();
     } catch (e) {
       setSaveError(errorMessage(e));
     } finally {
@@ -153,11 +166,14 @@ export default function DetailScreen({ item, onBack, onStatusChanged }) {
 
     <StatusSheet
       visible={sheetOpen}
-      current={st}
+      data={data}
+      peran={peran}
+      developers={developers}
+      developersFailed={developersFailed}
       saving={saving}
       error={saveError}
       onClose={() => setSheetOpen(false)}
-      onSave={simpanStatus}
+      onSubmit={simpanStatus}
     />
     </>
   );
