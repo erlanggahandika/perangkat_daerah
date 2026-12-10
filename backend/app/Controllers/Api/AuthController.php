@@ -107,6 +107,21 @@ class AuthController extends ApiBaseController
         }
     }
 
+    //get data all user admin
+    public function dataAllUsers()
+    {
+        try {
+            //code...
+            $data = $this->authService->getDataUsers();
+
+            return $this->sukses(
+                $data,
+                'Data Seluruh User Berhasil Diambil'
+            );
+        } catch (Throwable $e) {
+            return $this->galatServer($e, 'me');
+        }
+    }
     // ------------------------------------------------------------------
     // Helper
     // ------------------------------------------------------------------

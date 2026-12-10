@@ -1,77 +1,206 @@
 # Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah
 
-Prototipe sistem untuk mencatat, memverifikasi, memprioritaskan, dan memantau permintaan pengembangan aplikasi dari perangkat daerah kepada Diskominfo, dari pengajuan sampai selesai. Dibangun untuk Tugas Proyek Seleksi Tenaga Ahli Full Stack Developer, Diskominfo Kabupaten Lampung Utara 2026.
+Prototipe sistem untuk mencatat, memverifikasi, memprioritaskan, menugaskan, dan memantau permintaan pengembangan aplikasi dari perangkat daerah kepada Dinas Komunikasi dan Informatika Kabupaten Lampung Utara.
 
-> Note: Semua data di repositori ini fiktif.
+Proyek ini dikembangkan sebagai bagian dari **Tugas Proyek Seleksi Tenaga Ahli Full Stack Developer, Dinas Komunikasi dan Informatika Kabupaten Lampung Utara Tahun 2026**.
+
+> **Catatan:** Proyek ini merupakan prototipe untuk kebutuhan seleksi. Seluruh data pengguna, perangkat daerah, dan permintaan yang digunakan merupakan data simulasi.
 
 ---
 
-## 1. Identitas
+## Daftar Isi
 
-| Item | Isi |
+- [Gambaran Umum](#gambaran-umum)
+- [Fitur Utama](#fitur-utama)
+- [Teknologi](#teknologi)
+- [Arsitektur Sistem](#arsitektur-sistem)
+- [Struktur Direktori](#struktur-direktori)
+- [Persyaratan Sistem](#persyaratan-sistem)
+- [Instalasi Menggunakan Docker](#instalasi-menggunakan-docker)
+- [Instalasi Manual](#instalasi-manual)
+- [Konfigurasi Aplikasi Mobile](#konfigurasi-aplikasi-mobile)
+- [Basis Data](#basis-data)
+- [Alur Bisnis](#alur-bisnis)
+- [Hak Akses Pengguna](#hak-akses-pengguna)
+- [Autentikasi dan Keamanan](#autentikasi-dan-keamanan)
+- [Dokumentasi REST API](#dokumentasi-rest-api)
+  - [Base URL](#base-url)
+  - [Autentikasi API](#autentikasi-api)
+  - [Ringkasan Endpoint](#ringkasan-endpoint)
+  - [Contoh Penggunaan API](#contoh-penggunaan-api)
+  - [Penanganan Endpoint Tidak Ditemukan](#penanganan-endpoint-tidak-ditemukan)
+- [Pengelolaan Lampiran](#pengelolaan-lampiran)
+- [Pengujian](#pengujian)
+- [Akun Pengujian](#akun-pengujian)
+- [Dokumentasi Tambahan](#dokumentasi-tambahan)
+- [Penggunaan AI](#penggunaan-ai)
+- [Status Pengembangan](#status-pengembangan)
+- [Informasi Pengumpulan](#informasi-pengumpulan)
+
+---
+
+## Gambaran Umum
+
+Sistem ini dirancang untuk membantu proses pengelolaan permintaan pengembangan aplikasi dari perangkat daerah kepada Diskominfo.
+
+Sistem menyediakan satu tempat untuk mencatat pengajuan, melakukan verifikasi, menentukan prioritas, menunjuk developer, dan memantau progres pengerjaan.
+
+Setiap permintaan memiliki informasi, status, penanggung jawab, lampiran, dan riwayat penanganan yang dapat ditelusuri.
+
+### Tujuan
+
+1. Memusatkan pencatatan permintaan pengembangan aplikasi.
+2. Mempermudah proses verifikasi dan persetujuan permintaan.
+3. Membantu menentukan prioritas pengerjaan.
+4. Memudahkan penugasan developer.
+5. Memantau perkembangan pengerjaan permintaan.
+6. Menyediakan riwayat perubahan status sebagai dokumentasi penanganan.
+
+---
+
+## Fitur Utama
+
+### 1. Pengelolaan Permintaan
+
+- Membuat pengajuan permintaan pengembangan aplikasi.
+- Melihat daftar permintaan.
+- Melihat informasi detail permintaan.
+- Memperbarui informasi permintaan sesuai hak akses.
+- Memantau status dan progres penanganan.
+
+### 2. Verifikasi dan Persetujuan
+
+- Memeriksa permintaan yang diajukan perangkat daerah.
+- Memverifikasi permintaan.
+- Menolak permintaan dengan alasan.
+- Menyetujui permintaan yang telah diverifikasi.
+- Menentukan prioritas pengerjaan.
+- Menunjuk developer yang bertanggung jawab.
+
+### 3. Pengelolaan Pengerjaan
+
+- Melihat permintaan yang ditugaskan kepada developer.
+- Memulai pengerjaan.
+- Memperbarui status pengerjaan.
+- Menyelesaikan permintaan dengan catatan penyelesaian.
+
+### 4. Riwayat Penanganan
+
+- Mencatat perubahan status permintaan.
+- Menyimpan informasi pengguna yang melakukan perubahan.
+- Menyimpan waktu perubahan.
+- Menyimpan catatan penanganan apabila diperlukan.
+
+### 5. Pengelolaan Lampiran
+
+- Mengunggah dokumen pendukung permintaan.
+- Menyimpan berkas pada direktori penyimpanan aplikasi.
+- Menghubungkan lampiran dengan permintaan terkait.
+
+### 6. Aplikasi Web dan Mobile
+
+Sistem dikembangkan dengan pendekatan backend terpusat yang menyediakan layanan untuk aplikasi web dan aplikasi mobile.
+
+---
+
+## Teknologi
+
+| Komponen | Teknologi |
 |---|---|
-| Nama | Erlangga Handika |
-| Backend + frontend web | CodeIgniter 4 (REST API + Views, satu aplikasi, port 8080) |
-| PHP | 8.2+ |
-| Database | MySQL 8 / MariaDB 10.6+ |
-| Frontend web | CodeIgniter 4 Views, HTML5, CSS3, JavaScript, Bootstrap 5.3, DataTables (terintegrasi di aplikasi backend, port 8080) |
-| Mobile | React Native + Expo target Android 10+ |
-| Autentikasi | Website melalui sesi; API/mobile menggunakan Bearer Token dengan hash SHA-256 |
-| Zona waktu | Asia/Jakarta (WIB) |
-| Tag snapshot | `snapshot-10des` |
+| Backend | PHP 8.3 |
+| Framework Backend | CodeIgniter 4 |
+| Database | MySQL |
+| Web Interface | PHP, HTML, CSS, JavaScript, Bootstrap |
+| Mobile | React Native dengan Expo |
+| API | REST API |
+| Containerization | Docker |
+| Web Server | Apache |
+| Database Management | phpMyAdmin |
+| Version Control | Git |
+
+Versi pustaka dan dependensi mengikuti konfigurasi pada `composer.json` dan `package.json` masing-masing aplikasi.
 
 ---
 
-## 2. Arsitektur
+## Arsitektur Sistem
 
-Aplikasi menggunakan satu project CodeIgniter 4 untuk menangani website sekaligus REST API. Tidak ada lagi aplikasi atau service Docker terpisah untuk API.
+Sistem menggunakan satu aplikasi CodeIgniter 4 sebagai backend utama.
+
+Aplikasi backend menangani antarmuka web, REST API, autentikasi, validasi, proses bisnis, dan komunikasi dengan database.
+
+Aplikasi mobile menggunakan REST API yang disediakan oleh backend untuk mengakses data dan menjalankan proses sesuai hak akses pengguna.
 
 ```text
-                       ┌───────────────────────────┐
-                       │        MySQL 8            │
-                       │       service: db         │
-                       └─────────────▲─────────────┘
-                                     │
-                                     │ Database
-                                     │
-┌───────────────────┐     HTTP      ┌┴──────────────────────────┐
-│ Browser           │ ────────────► │                            │
-│ Website           │ ◄──────────── │       backend/             │
-└───────────────────┘               │       CodeIgniter 4        │
-                                    │                            │
-┌───────────────────┐     HTTP      │  ┌──────────────────────┐  │
-│ React Native Expo │ ────────────► │  │ Web Routes + Views   │  │
-│ Mobile            │ ◄──────────── │  │ REST API Routes      │  │
-└───────────────────┘ Bearer Token  │  │ Controllers          │  │
-                                    │  │ Models               │  │
-                                    │  │ Migrations + Seeds   │  │
-                                    │  │ Validation + Auth    │  │
-                                    │  └──────────────────────┘  │
-                                    └────────────────────────────┘
+                    PENGGUNA
+                       |
+           +-----------+-----------+
+           |                       |
+           v                       v
+      APLIKASI WEB           APLIKASI MOBILE
+      CodeIgniter 4          React Native Expo
+           |                       |
+           +-----------+-----------+
+                       |
+                       v
+              REST API BACKEND
+                CodeIgniter 4
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+      Controllers   Services     Models
+          |            |            |
+          +------------+------------+
+                       |
+                       v
+                  MySQL Database
 ```
 
-- **`backend/` adalah satu-satunya aplikasi CodeIgniter 4.** Folder ini menangani REST API, website, autentikasi, validasi, business logic, model, migration, dan seeder.
-- **Website** menggunakan CI4 Views + Bootstrap. Route halaman web dan route API berada dalam aplikasi yang sama, tetapi dipisahkan berdasarkan kelompok route/controller.
-- **Mobile (`mobile/expo`)** berkomunikasi langsung dengan REST API pada aplikasi yang sama menggunakan Bearer Token.
-- **MySQL** hanya diakses oleh aplikasi CI4. Browser dan aplikasi mobile tidak terhubung langsung ke database.
-- Hak akses ditegakkan di backend melalui Filter, validasi, dan query scoping, bukan hanya dengan menyembunyikan tombol di antarmuka.
-- Website dapat menggunakan session untuk sesi browser, sedangkan endpoint mobile menggunakan Bearer Token.
+### Penjelasan Komponen
 
-Struktur repositori:
+**Backend**
+
+Menangani seluruh proses utama aplikasi, meliputi:
+
+- Antarmuka web.
+- REST API.
+- Autentikasi dan otorisasi.
+- Validasi data.
+- Pengelolaan permintaan.
+- Pengelolaan status dan riwayat.
+- Pengelolaan lampiran.
+- Komunikasi dengan database.
+
+**Aplikasi Mobile**
+
+Aplikasi React Native Expo berkomunikasi dengan backend melalui REST API. Dengan demikian, aturan bisnis dan pengelolaan data tetap berada di backend.
+
+**Database**
+
+MySQL digunakan sebagai penyimpanan data utama. Database hanya diakses melalui backend, bukan secara langsung oleh aplikasi mobile.
+
+---
+
+## Struktur Direktori
 
 ```text
 erlangga_interview_base/
-├── backend/                  # Satu aplikasi CI4: website + REST API
+│
+├── backend/
 │   ├── app/
 │   │   ├── Config/
 │   │   ├── Controllers/
-│   │   │   ├── Api/          # Controller endpoint REST API
-│   │   │   └── Web/          # Controller halaman website 
+│   │   │   ├── Api/
+│   │   │   └── Web/
 │   │   ├── Database/
 │   │   │   ├── Migrations/
 │   │   │   └── Seeds/
+│   │   ├── Exceptions/
+│   │   ├── Libraries/
 │   │   ├── Models/
+│   │   ├── Services/
 │   │   └── Views/
+│   │
 │   ├── public/
 │   ├── writable/
 │   ├── vendor/
@@ -79,8 +208,10 @@ erlangga_interview_base/
 │   ├── composer.json
 │   ├── spark
 │   └── Dockerfile
+│
 ├── mobile/
-│   └── expo/                 # React Native Expo
+│   └── expo/
+│
 ├── docs/
 │   ├── erd/
 │   ├── postman/
@@ -88,1041 +219,911 @@ erlangga_interview_base/
 │   │   ├── web/
 │   │   └── mobile/
 │   └── pernyataan-ai.md
-├── release/                  # APK hasil build
+│
+├── release/
+│
 ├── docker-compose.yml
-├── .env                      # Konfigurasi Docker lokal, jangan commit
+├── .env
 ├── .env.example
-├── .gitignore
 └── README.md
 ```
 
+> Struktur di atas merupakan gambaran direktori utama. Beberapa direktori dapat berisi subdirektori atau berkas tambahan sesuai implementasi.
+
 ---
 
-## 3. Instalasi
+## Persyaratan Sistem
 
-### 3.1 Kebutuhan sistem
+Untuk menjalankan proyek, diperlukan:
 
-- PHP >= 8.2 dengan ekstensi `intl`, `mbstring`, `mysqlnd`, `json`, `curl`, `fileinfo`
-- Composer 2.x
-- MySQL 8 / MariaDB 10.6+
-- Node.js 20 LTS+ dan npm (untuk mobile)
-- Untuk build APK: akun Expo (EAS Build cloud) **atau** JDK 17 + Android SDK (build lokal)
+- Docker dan Docker Compose.
+- Git.
+- Composer (untuk instalasi manual).
+- PHP 8.3 atau versi yang kompatibel dengan konfigurasi proyek.
+- MySQL 8 atau MariaDB yang kompatibel.
+- Node.js dan npm untuk aplikasi mobile.
+- Android Studio atau perangkat Android untuk menjalankan aplikasi mobile.
 
-### 3.2 Backend dengan Docker Compose (disarankan)
+---
 
-Kebutuhan: Docker Engine/Desktop dan Docker Compose v2. PHP, Composer, dan MySQL dijalankan di container.
+## Instalasi Menggunakan Docker
 
-| Layanan | Sumber | Port host | Keterangan |
-|---|---|---:|---|
-| `web` | `backend/` | **8080** | Satu aplikasi CI4: website sekaligus REST API |
-| `db` | MySQL 8 | **3306** | Database aplikasi |
-| `phpmyadmin` | phpMyAdmin (opsional) | **8081** | Administrasi database |
+### 1. Clone Repository
 
-#### A. Siapkan konfigurasi Docker
+```bash
+git clone https://github.com/erlanggahandika/interview.git
 
-Dari root proyek, salin konfigurasi environment:
+cd interview
+```
+
+### 2. Siapkan Environment
 
 ```bash
 cp .env.example .env
 ```
 
-Contoh isi `.env` root (gunakan password kuat milik sendiri):
+Contoh konfigurasi:
 
 ```env
-MYSQL_ROOT_PASSWORD=ganti_password_root_yang_kuat
 MYSQL_DATABASE=permintaan_app
 MYSQL_USER=app_user
-MYSQL_PASSWORD=ganti_password_app_yang_kuat
+MYSQL_PASSWORD=ganti_password
+MYSQL_ROOT_PASSWORD=ganti_root_password
 ```
 
-File `.env` root hanya digunakan untuk interpolasi variabel Docker Compose dan **jangan di-commit**.
+Pastikan konfigurasi database pada `.env` sesuai dengan konfigurasi yang digunakan backend.
 
-Buat file environment untuk aplikasi CI4:
+### 3. Konfigurasi Backend
+
+Masuk ke direktori backend:
 
 ```bash
-cp backend/.env.example backend/.env
+cd backend
 ```
 
-Atur `backend/.env` agar sesuai dengan `.env` root dan service database Docker:
+Salin file environment:
+
+```bash
+cp env .env
+```
+
+Sesuaikan konfigurasi database:
 
 ```ini
 CI_ENVIRONMENT = development
-app.baseURL = 'http://localhost:8080/'
-app.appTimezone = 'Asia/Jakarta'
 
 database.default.hostname = db
-database.default.database = interview
-database.default.username = interview_user
-database.default.password = mancingmania
+database.default.database = permintaan_app
+database.default.username = app_user
+database.default.password = ganti_password
 database.default.DBDriver = MySQLi
 database.default.port = 3306
-database.default.charset = utf8mb4
-database.default.DBCollat = utf8mb4_unicode_ci
 ```
 
-Pastikan `MYSQL_DATABASE`, `MYSQL_USER`, dan `MYSQL_PASSWORD` di root `.env` sama dengan nilai database pada `backend/.env`.
+Kembali ke direktori utama:
 
-#### B. Build dan jalankan container
+```bash
+cd ..
+```
 
-Dari root proyek:
+### 4. Build dan Jalankan Container
 
 ```bash
 docker compose build
+
 docker compose up -d
+```
+
+Periksa container:
+
+```bash
 docker compose ps
 ```
 
-Pasang dependency Composer di service `web`:
+Periksa log:
+
+```bash
+docker compose logs -f
+```
+
+### 5. Instalasi Dependensi Backend
 
 ```bash
 docker compose exec web composer install
 ```
 
-Buat encryption key jika belum tersedia:
-
-```bash
-docker compose exec web php spark key:generate
-```
-
-Pastikan folder `writable` dapat ditulis oleh Apache/PHP di dalam container. Jika muncul `Cache unable to write`, jalankan:
-
-```bash
-docker compose exec -u root web bash -lc "mkdir -p writable/cache writable/logs writable/session writable/debugbar writable/uploads && chown -R www-data:www-data writable && chmod -R 775 writable"
-docker compose restart web
-```
-
-#### C. Buat migration, model, dan seeder
-
-Semua struktur database dikelola di aplikasi CI4 tunggal pada folder `backend/`, bukan di folder aplikasi CI4 terpisah.
-
-jalankan dari root repository:
-
-```bash
-docker compose exec web php spark make:migration CreatePerangkatDaerah
-docker compose exec web php spark make:migration CreateUsers
-docker compose exec web php spark make:migration CreateApiTokens
-docker compose exec web php spark make:migration CreatePermintaan
-docker compose exec web php spark make:migration CreateRiwayatStatus
-docker compose exec web php spark make:migration CreateLampiran
-```
-
-Berkas migration tersimpan pada
-
-```text
-backend/app/Database/Migrations/
-```
-
-Edit setiap migration dan definisikan kolom, primary key, index, serta foreign key sesuai ERD pada Bagian 5. Jalankan migration setelah seluruh file selesai dibuat:
+### 6. Jalankan Database Migration
 
 ```bash
 docker compose exec web php spark migrate
-docker compose exec web php spark migrate:status
 ```
 
-Buat model:
+### 7. Jalankan Seeder
+
+Apabila seeder tersedia:
 
 ```bash
-docker compose exec web php spark make:model PerangkatDaerahModel
-docker compose exec web php spark make:model UserModel
-docker compose exec web php spark make:model ApiTokenModel
-docker compose exec web php spark make:model PermintaanModel
-docker compose exec web php spark make:model RiwayatStatusModel
-docker compose exec web php spark make:model LampiranModel
+docker compose exec web php spark db:seed NamaSeeder
 ```
 
-Model tersimpan di:
+Ganti `NamaSeeder` dengan nama class seeder yang tersedia.
 
-```text
-backend/app/Models/
-```
+### 8. Akses Aplikasi
 
-Atur setiap model dengan `$table`, `$primaryKey`, `$allowedFields`, `$useTimestamps`, dan konfigurasi lain yang sesuai dengan tabel. Jangan masukkan kolom sensitif seperti `password` atau `token_hash` ke respons API.
+| Layanan | URL |
+|---|---|
+| Aplikasi Web dan API | http://localhost:8080 |
+| REST API | http://localhost:8080/api |
+| phpMyAdmin | http://localhost:8081 |
 
-Buat seeder:
+Port mengikuti konfigurasi pada `docker-compose.yml`.
+
+---
+
+## Instalasi Manual
+
+### 1. Masuk ke Direktori Backend
 
 ```bash
-docker compose exec web php spark make:seeder PerangkatDaerahSeeder
-docker compose exec web php spark make:seeder UserSeeder
-docker compose exec web php spark make:seeder PermintaanSeeder
+cd backend
 ```
 
-`DatabaseSeeder.php` biasanya sudah tersedia dari CI4. Edit file tersebut jika sudah ada, lalu panggil seeder dalam urutan dependensi:
-
-```php
-public function run()
-{
-    $this->call('PerangkatDaerahSeeder');
-    $this->call('UserSeeder');
-    $this->call('PermintaanSeeder');
-}
-```
-
-Seeder tersimpan di:
-
-```text
-backend/app/Database/Seeds/
-```
-
-Jalankan:
+### 2. Instal Dependensi
 
 ```bash
-docker compose exec web php spark db:seed DatabaseSeeder
-```
-
-#### D. Perintah harian
-
-Semua perintah Spark dijalankan pada service `web`:
-
-```bash
-docker compose exec web php spark migrate
-docker compose exec web php spark migrate:status
-docker compose exec web php spark db:seed DatabaseSeeder
-docker compose exec web php spark routes
-```
-
-Untuk melihat log:
-
-```bash
-docker compose logs -f web db
-```
-
-Untuk masuk ke MySQL:
-
-```bash
-docker compose exec db mysql -u app_user -p permintaan_app
-```
-
-Untuk menghentikan layanan tanpa menghapus data database:
-
-```bash
-docker compose down
-```
-
-**Perhatian:** `docker compose down -v` menghapus volume database dan seluruh data di dalamnya. Jalankan hanya jika memang ingin menghapus database pengembangan dari awal.
-
-#### E. Verifikasi layanan
-
-- Website: `http://localhost:8080`
-- REST API: `http://localhost:8080/api` (endpoint mengikuti route yang dibuat)
-- phpMyAdmin (jika diaktifkan): `http://localhost:8081`
-
-Jika route health check sudah dibuat:
-
-```bash
-curl http://localhost:8080/health
-```
-
-Dari ponsel pada jaringan Wi-Fi yang sama, gunakan IP laptop, misalnya `http://192.168.1.10:8080/api` sebagai alamat API. Jangan menggunakan `localhost` dari ponsel karena `localhost` akan menunjuk ke ponsel itu sendiri.
-
-Di dalam Docker, hostname database adalah `db`, bukan `127.0.0.1`. Port database antar-container adalah `3306`.
-
-### 3.2b Backend tanpa Docker (manual)
-
-Jika tidak menggunakan Docker, siapkan PHP sesuai versi yang disyaratkan CI4, ekstensi PHP yang diperlukan, Composer 2, dan MySQL 8/MariaDB.
-
-Clone repository, kemudian pasang dependency aplikasi CI4:
-
-```bash
-git clone <URL_REPOSITORI> erlangga_interview_base
-cd erlangga_interview_base/backend
 composer install
-cp .env.example .env
 ```
 
-Buat database:
+### 3. Konfigurasi Environment
 
 ```bash
-mysql -u root -p -e "CREATE DATABASE permintaan_app CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+cp env .env
 ```
 
-Atur koneksi database di `backend/.env` menggunakan hostname MySQL lokal, misalnya:
+Contoh konfigurasi:
 
 ```ini
 CI_ENVIRONMENT = development
-app.baseURL = 'http://localhost:8080/'
-app.appTimezone = 'Asia/Jakarta'
 
-database.default.hostname = 127.0.0.1
+database.default.hostname = localhost
 database.default.database = permintaan_app
 database.default.username = root
 database.default.password =
 database.default.DBDriver = MySQLi
 database.default.port = 3306
-database.default.charset = utf8mb4
-database.default.DBCollat = utf8mb4_unicode_ci
 ```
 
-Buat encryption key, migration, model, dan seeder mengikuti langkah pada Bagian 3.2.C. Setelah migration dan seeder siap:
+### 4. Jalankan Migration
 
 ```bash
-php spark key:generate
 php spark migrate
-php spark db:seed DatabaseSeeder
-php spark serve --host 0.0.0.0 --port 8080
 ```
 
-Alamat website dan REST API menggunakan host/port yang sama:
+### 5. Jalankan Seeder
 
-- Website: `http://localhost:8080`
-- REST API: `http://localhost:8080/api`
+```bash
+php spark db:seed NamaSeeder
+```
 
-Pastikan folder `writable/` dapat ditulis oleh proses PHP/web server. Untuk deployment Apache/Nginx, arahkan document root ke folder `backend/public/`, bukan ke root project `backend/`.
+### 6. Jalankan Server
 
-### 3.3 Mobile (React Native Expo)
+```bash
+php spark serve
+```
+
+Aplikasi dapat diakses melalui:
+
+```text
+http://localhost:8080
+```
+
+---
+
+## Konfigurasi Aplikasi Mobile
+
+Aplikasi mobile berada pada direktori:
+
+```text
+mobile/expo/
+```
+
+### 1. Instal Dependensi
 
 ```bash
 cd mobile/expo
+
 npm install
-cp .env.example .env        # isi EXPO_PUBLIC_API_URL (opsional, bisa diubah dari aplikasi)
-npx expo start              # tekan "a" untuk emulator, atau pindai QR (Expo Go)
 ```
 
-**Mengatur alamat API (tanpa ubah kode):**
+### 2. Konfigurasi API
 
-- Di aplikasi: layar login → ikon gir **Pengaturan Server** → isi mis. `http://192.168.1.10:8080/api` → Simpan. Nilai disimpan di AsyncStorage.
-- Nilai awal diambil dari `EXPO_PUBLIC_API_URL` di `mobile/expo/.env`.
-- Emulator Android mengakses komputer host lewat `http://10.0.2.2:8080/api`.
+Sesuaikan alamat backend dengan lingkungan yang digunakan.
 
-### 3.4 Build APK
-
-`mobile/expo/eas.json`
-
-```json
-{
-  "build": {
-    "preview": {
-      "distribution": "internal",
-      "android": { "buildType": "apk" }
-    }
-  }
-}
-```
-
-`mobile/expo/app.json` (izinkan HTTP ke server jaringan lokal; tanpa ini APK **tidak bisa** mengakses `http://`)
-
-```json
-{
-  "expo": {
-    "name": "Permintaan Aplikasi",
-    "slug": "permintaan-app",
-    "android": { "package": "id.contoh.permintaanapp" },
-    "plugins": [
-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
-      "expo-secure-store"
-    ]
-  }
-}
-```
-
-**Opsi A, EAS cloud (paling mudah):**
-
-```bash
-npm install -g eas-cli
-eas login
-eas build -p android --profile preview
-# unduh APK dari tautan hasil build, simpan ke /release/app-release.apk
-```
-
-**Opsi B, build lokal (tanpa akun cloud):**
-
-```bash
-npx expo prebuild -p android
-cd android && ./gradlew assembleRelease
-# hasil: android/app/build/outputs/apk/release/app-release.apk
-```
-
-**Memasang APK:** salin ke ponsel Android 10+, izinkan **Install unknown apps**, buka berkas. Ponsel dan server harus berada di jaringan yang sama.
-
----
-
-## 4. Akun Uji (dari seeder)
-
-| Peran | Username | Password | Perangkat daerah |
-|---|---|---|---|
-| Admin Diskominfo | `admin` | `Admin#2026` | Diskominfo |
-| Developer | `dev1` | `Dev#2026` | Diskominfo |
-| Developer | `dev2` | `Dev#2026` | Diskominfo |
-| Operator | `operator.dinas` | `Operator#2026` | Dinas Contoh A |
-| Operator | `operator.kecamatan` | `Operator#2026` | Kecamatan Contoh B |
-
-> Kredensial hanya untuk pengujian. Jangan dipakai di lingkungan nyata.
-
----
-
-## 5. Desain Database
-
-### 5.1 ERD
-
-```mermaid
-erDiagram
-    PERANGKAT_DAERAH ||--o{ USERS : "memiliki"
-    PERANGKAT_DAERAH ||--o{ PERMINTAAN : "mengajukan"
-    USERS ||--o{ PERMINTAAN : "pemohon_id"
-    USERS ||--o{ PERMINTAAN : "developer_id"
-    USERS ||--o{ RIWAYAT_STATUS : "pelaku"
-    USERS ||--o{ API_TOKENS : "memiliki"
-    PERMINTAAN ||--o{ RIWAYAT_STATUS : "dicatat"
-    PERMINTAAN ||--o{ LAMPIRAN : "dilampiri"
-
-    PERANGKAT_DAERAH {
-        int id PK
-        varchar nama
-        varchar kode UK
-        enum jenis "dinas|badan|kecamatan"
-    }
-    USERS {
-        int id PK
-        varchar nama
-        varchar username UK
-        varchar email UK
-        varchar password "bcrypt"
-        enum peran "admin|developer|operator"
-        int perangkat_daerah_id FK
-    }
-    API_TOKENS {
-        int id PK
-        int user_id FK
-        char token_hash UK "SHA-256"
-        datetime expires_at
-        datetime last_used_at
-    }
-    PERMINTAAN {
-        int id PK
-        varchar nomor UK "REQ-2026-0001"
-        varchar judul
-        enum jenis "aplikasi_baru|pengembangan_fitur|perbaikan_bug"
-        text deskripsi
-        date target_tanggal
-        enum prioritas "rendah|sedang|tinggi NULL"
-        enum status
-        text alasan_penolakan
-        int perangkat_daerah_id FK
-        int pemohon_id FK
-        int developer_id FK
-    }
-    RIWAYAT_STATUS {
-        int id PK
-        int permintaan_id FK
-        enum status_dari "NULL saat dibuat"
-        enum status_ke
-        int user_id FK
-        text catatan
-        datetime waktu
-    }
-    LAMPIRAN {
-        int id PK
-        int permintaan_id FK
-        varchar nama_file
-        varchar path
-        int ukuran
-        varchar tipe
-    }
-```
-
-> Ekspor diagram ini ke gambar (mis. <https://mermaid.live>) dan simpan sebagai `/docs/erd.png`.
-
-### 5.2 Migration (CodeIgniter 4)
-
-Berkas ada di `backend/app/Database/Migrations/`. Urutan wajib mengikuti ketergantungan foreign key:
-
-```text
-2026-12-08-000001_CreatePerangkatDaerah.php
-2026-12-08-000002_CreateUsers.php
-2026-12-08-000003_CreateApiTokens.php
-2026-12-08-000004_CreatePermintaan.php
-2026-12-08-000005_CreateRiwayatStatus.php
-2026-12-08-000006_CreateLampiran.php
-```
-
-Contoh `CreatePermintaan.php`:
-
-```php
-<?php
-
-namespace App\Database\Migrations;
-
-use CodeIgniter\Database\Migration;
-
-class CreatePermintaan extends Migration
-{
-    private array $status = ['diajukan','diverifikasi','ditolak','disetujui','dikerjakan','selesai'];
-
-    public function up()
-    {
-        $this->forge->addField([
-            'id'        => ['type' => 'INT', 'unsigned' => true, 'auto_increment' => true],
-            'nomor'     => ['type' => 'VARCHAR', 'constraint' => 20],
-            'judul'     => ['type' => 'VARCHAR', 'constraint' => 200],
-            'jenis'     => ['type' => 'ENUM', 'constraint' => ['aplikasi_baru','pengembangan_fitur','perbaikan_bug']],
-            'deskripsi' => ['type' => 'TEXT'],
-            'target_tanggal' => ['type' => 'DATE', 'null' => true],
-            'prioritas' => ['type' => 'ENUM', 'constraint' => ['rendah','sedang','tinggi'], 'null' => true],
-            'status'    => ['type' => 'ENUM', 'constraint' => $this->status, 'default' => 'diajukan'],
-            'alasan_penolakan'    => ['type' => 'TEXT', 'null' => true],
-            'perangkat_daerah_id' => ['type' => 'INT', 'unsigned' => true],
-            'pemohon_id'          => ['type' => 'INT', 'unsigned' => true],
-            'developer_id'        => ['type' => 'INT', 'unsigned' => true, 'null' => true],
-            'created_at' => ['type' => 'DATETIME', 'null' => true],
-            'updated_at' => ['type' => 'DATETIME', 'null' => true],
-        ]);
-        $this->forge->addPrimaryKey('id');
-        $this->forge->addUniqueKey('nomor');
-        $this->forge->addKey('status');
-        $this->forge->addKey('prioritas');
-        $this->forge->addKey('perangkat_daerah_id');
-        $this->forge->addKey('developer_id');
-        $this->forge->addKey('pemohon_id');
-        // addForeignKey(kolom, tabel, kolom_tujuan, onUpdate, onDelete)
-        $this->forge->addForeignKey('perangkat_daerah_id', 'perangkat_daerah', 'id', 'CASCADE', 'RESTRICT');
-        $this->forge->addForeignKey('pemohon_id', 'users', 'id', 'CASCADE', 'RESTRICT');
-        $this->forge->addForeignKey('developer_id', 'users', 'id', 'CASCADE', 'SET NULL');
-        $this->forge->createTable('permintaan');
-    }
-
-    public function down()
-    {
-        $this->forge->dropTable('permintaan', true);
-    }
-}
-```
-
-**Alasan desain**
-
-- `riwayat_status` terpisah dan **append-only**: tidak ada fitur hapus/ubah, jadi audit utuh dan admin tidak dapat menghapus riwayat.
-- `prioritas` dan `developer_id` boleh `NULL` karena baru ditetapkan saat perpindahan ke **Disetujui**.
-- `perangkat_daerah_id` disalin ke `permintaan` agar pembatasan operator cukup satu `WHERE`, tanpa join ke `users`.
-- Indeks pada `status`, `prioritas`, `perangkat_daerah_id`, `developer_id`, `pemohon_id` untuk filter dan relasi.
-- Token API disimpan sebagai **hash SHA-256**; token asli hanya dikirim sekali saat login.
-- Lampiran disimpan di `writable/uploads` (di luar `public/`), diunduh lewat controller yang memeriksa hak akses.
-
----
-
-### 5.3 Model (CodeIgniter 4)
-
-Seluruh model berada di `backend/app/Models/`. Model menjadi lapisan akses data untuk REST API. Model minimal yang digunakan:
-
-| Model | Tabel |
+| Lingkungan | Base URL |
 |---|---|
-| `PerangkatDaerahModel` | `perangkat_daerah` |
-| `UserModel` | `users` |
-| `ApiTokenModel` | `api_tokens` |
-| `PermintaanModel` | `permintaan` |
-| `RiwayatStatusModel` | `riwayat_status` |
-| `LampiranModel` | `lampiran` |
+| Android Emulator | `http://10.0.2.2:8080/api` |
+| iOS Simulator | `http://localhost:8080/api` |
+| Perangkat Android fisik | `http://IP-KOMPUTER:8080/api` |
 
-Contoh pembuatan model melalui Spark (jalankan dari root aplikasi `backend`):
+Untuk perangkat fisik, pastikan perangkat dan komputer berada pada jaringan yang sama.
+
+### 3. Jalankan Expo
 
 ```bash
-php spark make:model PermintaanModel
+npx expo start
 ```
 
-Contoh konfigurasi dasar `PermintaanModel.php`:
-
-```php
-<?php
-
-namespace App\Models;
-
-use CodeIgniter\Model;
-
-class PermintaanModel extends Model
-{
-    protected $table            = 'permintaan';
-    protected $primaryKey       = 'id';
-    protected $returnType       = 'array';
-    protected $useAutoIncrement = true;
-
-    protected $allowedFields = [
-        'nomor',
-        'judul',
-        'jenis',
-        'deskripsi',
-        'target_tanggal',
-        'prioritas',
-        'status',
-        'alasan_penolakan',
-        'perangkat_daerah_id',
-        'pemohon_id',
-        'developer_id',
-    ];
-
-    protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
-}
-```
-
-Sesuaikan `$allowedFields` dengan kolom migration yang benar-benar dibuat. Jangan memperbolehkan operator mengubah kolom `status`, `prioritas`, atau `developer_id` melalui mass assignment biasa; perubahan tersebut harus melalui aturan business logic/service.
-
-## 6. Seeder
-
-Perintah: `php spark migrate:refresh --all && php spark db:seed DatabaseSeeder` (hasil selalu konsisten).
-
-### 6.1 Isi data
-
-| Data | Jumlah | Keterangan |
-|---|---|---|
-| Perangkat daerah | 6 | Diskominfo, Dinas Contoh A, Dinas Contoh C, Badan Contoh D, Kecamatan Contoh B, Kecamatan Contoh E |
-| Pengguna | 5+ | Lihat Bagian 4 |
-| Permintaan | 18 | Tersebar di semua status dan prioritas (tabel di bawah) |
-| Riwayat status | otomatis | Setiap permintaan punya riwayat sesuai jalur statusnya |
-
-### 6.2 Sebaran permintaan
-
-| Status | Jumlah | Prioritas | Developer | Riwayat yang dibuat |
-|---|---:|---|---|---|
-| diajukan | 3 | - | - | (baru) → diajukan |
-| ditolak | 2 | - | - | → diajukan → ditolak (+ alasan) |
-| diverifikasi | 2 | - | - | → diajukan → diverifikasi |
-| disetujui | 3 | rendah, sedang, tinggi | dev1/dev2 | … → diverifikasi → disetujui |
-| dikerjakan | 4 | sedang, tinggi, rendah, tinggi | dev1/dev2 | … → disetujui → dikerjakan (+ catatan progres) |
-| selesai | 4 | rendah, sedang, tinggi, sedang | dev1/dev2 | … → dikerjakan → selesai (+ catatan penyelesaian) |
-| **Total** | **18** | | | |
-
-Permintaan disebar ke minimal 3 perangkat daerah (termasuk milik `operator.dinas` dan `operator.kecamatan`) agar uji pembatasan akses (403) dapat dilakukan.
-
-### 6.3 Contoh kode (`backend/app/Database/Seeds/`)
-
-`DatabaseSeeder.php`
-
-```php
-<?php
-
-namespace App\Database\Seeds;
-
-use CodeIgniter\Database\Seeder;
-
-class DatabaseSeeder extends Seeder
-{
-    public function run()
-    {
-        $this->call('PerangkatDaerahSeeder');
-        $this->call('UserSeeder');
-        $this->call('PermintaanSeeder');
-    }
-}
-```
-
-`UserSeeder.php` (password selalu di-hash)
-
-```php
-public function run()
-{
-    $pd = array_column(
-        $this->db->table('perangkat_daerah')->get()->getResultArray(), 'id', 'kode'
-    );
-
-    $akun = [
-        ['Admin Diskominfo', 'admin',              'Admin#2026',    'admin',     'DISKOMINFO'],
-        ['Developer Satu',   'dev1',               'Dev#2026',      'developer', 'DISKOMINFO'],
-        ['Developer Dua',    'dev2',               'Dev#2026',      'developer', 'DISKOMINFO'],
-        ['Operator Dinas A', 'operator.dinas',     'Operator#2026', 'operator',  'DINAS-A'],
-        ['Operator Kec. B',  'operator.kecamatan', 'Operator#2026', 'operator',  'KEC-B'],
-    ];
-
-    foreach ($akun as [$nama, $username, $pass, $peran, $kode]) {
-        $this->db->table('users')->insert([
-            'nama'     => $nama,
-            'username' => $username,
-            'email'    => "$username@contoh.test",
-            'password' => password_hash($pass, PASSWORD_BCRYPT, ['cost' => 12]),
-            'peran'    => $peran,
-            'perangkat_daerah_id' => $pd[$kode],
-            'created_at' => date('Y-m-d H:i:s'),
-            'updated_at' => date('Y-m-d H:i:s'),
-        ]);
-    }
-}
-```
-
-`PermintaanSeeder.php` (membuat data **lewat service yang sama dengan aplikasi**, sehingga riwayat otomatis valid)
-
-```php
-public function run()
-{
-    $svc   = new \App\Services\PermintaanService();
-    $users = new \App\Models\UserModel();
-
-    $admin = $users->where('username', 'admin')->first();
-    $opA   = $users->where('username', 'operator.dinas')->first();
-    $opB   = $users->where('username', 'operator.kecamatan')->first();
-    $dev1  = $users->where('username', 'dev1')->first();
-    $dev2  = $users->where('username', 'dev2')->first();
-
-    // [judul, jenis, operator, jalur_status, prioritas, developer]
-    $data = [
-        ['Aplikasi antrean layanan kecamatan', 'aplikasi_baru',      $opB, 'diajukan',     null,     null],
-        ['Perbaikan bug laporan keuangan',     'perbaikan_bug',      $opA, 'ditolak',      null,     null],
-        ['Fitur unduh PDF surat',              'pengembangan_fitur', $opA, 'diverifikasi', null,     null],
-        ['Portal informasi publik',            'aplikasi_baru',      $opB, 'disetujui',    'tinggi', $dev1],
-        ['Dashboard monitoring ternak',        'aplikasi_baru',      $opA, 'dikerjakan',   'sedang', $dev2],
-        ['Sistem arsip digital',               'aplikasi_baru',      $opB, 'selesai',      'rendah', $dev1],
-        // ... lengkapi sampai 18 baris sesuai tabel 6.2
-    ];
-
-    foreach ($data as [$judul, $jenis, $op, $jalur, $prio, $dev]) {
-        $p = $svc->buat($op, [
-            'judul' => $judul, 'jenis' => $jenis,
-            'deskripsi' => "Kebutuhan fiktif: $judul.",
-            'target_tanggal' => date('Y-m-d', strtotime('+' . rand(1, 6) . ' months')),
-        ]);
-        $svc->jalankanJalur($p, $jalur, $admin, $prio, $dev);
-    }
-}
-```
+Jalankan aplikasi menggunakan emulator Android atau perangkat yang mendukung Expo.
 
 ---
 
-## 7. Aturan Status dan Hak Akses (ditegakkan di server)
+## Basis Data
+
+Sistem menggunakan MySQL sebagai basis data utama.
+
+| Tabel | Fungsi |
+|---|---|
+| `perangkat_daerah` | Menyimpan data perangkat daerah. |
+| `users` | Menyimpan akun dan informasi pengguna. |
+| `api_tokens` | Menyimpan hash token autentikasi API. |
+| `permintaan` | Menyimpan data permintaan pengembangan aplikasi. |
+| `riwayatstatus` | Menyimpan riwayat perubahan status permintaan. |
+| `lampiran` | Menyimpan informasi berkas lampiran permintaan. |
+
+### Relasi Utama
+
+- Satu perangkat daerah dapat memiliki banyak pengguna.
+- Satu perangkat daerah dapat mengajukan banyak permintaan.
+- Satu permintaan dapat memiliki banyak riwayat status.
+- Satu permintaan dapat memiliki banyak lampiran.
+- Satu pengguna dapat menangani banyak perubahan status.
+- Satu developer dapat menerima beberapa penugasan permintaan.
+
+Diagram relasi database dapat dilihat pada:
 
 ```text
-       Operator           Admin                    Admin                 Developer*            Developer*
-(baru) ───────► DIAJUKAN ───────► DIVERIFIKASI ───────────► DISETUJUI ───────────► DIKERJAKAN ───────────► SELESAI
-                   │         (prioritas + developer wajib)     (*yang ditugaskan)   (catatan wajib)
-                   └───────► DITOLAK  (alasan wajib, Admin)
+docs/erd/
 ```
-
-| Dari | Ke | Oleh | Syarat |
-|---|---|---|---|
-| - | diajukan | Operator | Formulir valid |
-| diajukan | diverifikasi | Admin | - |
-| diajukan | ditolak | Admin | `alasan_penolakan` wajib |
-| diverifikasi | disetujui | Admin | `prioritas` dan `developer_id` wajib |
-| disetujui | dikerjakan | Developer ditugaskan | - |
-| dikerjakan | selesai | Developer ditugaskan | `catatan` wajib |
-
-Perpindahan di luar tabel → **422** dengan pesan jelas; pelaku yang bukan haknya → **403**. Setiap perubahan ditulis ke `riwayat_status` dalam satu transaksi (`$db->transStart()`).
-
-Inti mesin status (`app/Services/PermintaanService.php`):
-
-```php
-private const TRANSISI = [
-    // dari        => [ke => peran yang boleh]
-    'diajukan'     => ['diverifikasi' => 'admin', 'ditolak' => 'admin'],
-    'diverifikasi' => ['disetujui'    => 'admin'],
-    'disetujui'    => ['dikerjakan'   => 'developer'],
-    'dikerjakan'   => ['selesai'      => 'developer'],
-];
-
-public function ubahStatus(array $p, string $ke, array $user, array $in = []): void
-{
-    $peran = self::TRANSISI[$p['status']][$ke] ?? null;
-    if ($peran === null)    throw new InvalidTransitionException("Perpindahan {$p['status']} → $ke tidak diizinkan"); // 422
-    if ($user['peran'] !== $peran) throw new ForbiddenException('Anda tidak berhak melakukan perubahan ini');       // 403
-    if ($peran === 'developer' && (int) $p['developer_id'] !== (int) $user['id'])
-        throw new ForbiddenException('Permintaan ini bukan tugas Anda');                                            // 403
-    // validasi syarat: alasan (ditolak), prioritas+developer (disetujui), catatan (selesai) → 422
-    // lalu: transStart → update permintaan → insert riwayat_status → transComplete
-}
-```
-
-Pembatasan daftar data (**query scoping**), dipakai oleh web **dan** API:
-
-```php
-public function scope($builder, array $user)
-{
-    return match ($user['peran']) {
-        'operator'  => $builder->where('permintaan.perangkat_daerah_id', $user['perangkat_daerah_id']),
-        'developer' => $builder->where('permintaan.developer_id', $user['id']),
-        default     => $builder, // admin: semua
-    };
-}
-```
-
-### Hak akses
-
-| Aksi | Admin | Developer | Operator |
-|---|:-:|:-:|:-:|
-| Lihat permintaan | ✅ semua | ✅ hanya yang ditugaskan | ✅ hanya perangkat daerahnya |
-| Buat permintaan | ❌ | ❌ | ✅ |
-| Ubah / hapus permintaan | ❌ | ❌ | ✅ hanya milik sendiri & status **diajukan** |
-| Verifikasi / tolak / prioritas / tugaskan | ✅ | ❌ | ❌ |
-| Dikerjakan / selesai / catatan progres | ❌ | ✅ hanya tugasnya | ❌ |
-| Kelola pengguna & perangkat daerah | ✅ | ❌ | ❌ |
-| Hapus riwayat status | ❌ | ❌ | ❌ |
 
 ---
 
-## 8. REST API
+## Alur Bisnis
 
-Base URL: `http://<host>:8080/api` | Header: `Accept: application/json`
+Alur utama pengelolaan permintaan:
 
-### 8.1 Daftar endpoint
-
-| Metode | Path | Auth | Fungsi |
-|---|---|---|---|
-| POST | `/api/login` | - | Login, mengembalikan token + data pengguna |
-| POST | `/api/logout` | Bearer | Mencabut token yang dipakai |
-| GET | `/api/me` | Bearer | Data pengguna yang login |
-| GET | `/api/permintaan` | Bearer | Daftar (query: `status`, `page`, `per_page`) |
-| GET | `/api/permintaan/{id}` | Bearer | Detail + riwayat status |
-| POST | `/api/permintaan` | Bearer (operator) | *(tambahan)* Buat permintaan |
-| PATCH | `/api/permintaan/{id}/status` | Bearer | *(tambahan)* Ubah status |
-
-Routing (`app/Config/Routes.php`):
-
-```php
-$routes->group('api', ['namespace' => 'App\Controllers\Api'], static function ($routes) {
-    $routes->post('login', 'AuthController::login', ['filter' => 'throttle']);
-
-    $routes->group('', ['filter' => 'apiauth'], static function ($routes) {
-        $routes->post('logout', 'AuthController::logout');
-        $routes->get('me', 'AuthController::me');
-        $routes->get('permintaan', 'PermintaanController::index');
-        $routes->get('permintaan/(:num)', 'PermintaanController::show/$1');
-    });
-
-    // catch-all: 404 selalu berformat JSON
-    $routes->match(['get','post','put','patch','delete'], '(:any)', 'NotFoundController::index');
-});
+```text
+                  PENGAJUAN
+                      |
+                      v
+                  DIAJUKAN
+                      |
+                      v
+                 VERIFIKASI
+                      |
+            +---------+---------+
+            |                   |
+            v                   v
+        DITOLAK              DIVERIFIKASI
+                                    |
+                                    v
+                                PERSETUJUAN
+                                    |
+                         +----------+----------+
+                         |                     |
+                         v                     v
+                      DITOLAK              DISETUJUI
+                                                |
+                                                v
+                                        PENUGASAN DEVELOPER
+                                                |
+                                                v
+                                            DIKERJAKAN
+                                                |
+                                                v
+                                             SELESAI
 ```
 
-Filter CSRF dikecualikan untuk `api/*` (API memakai Bearer token, bukan sesi): `Config\Filters::$globals['before']['csrf'] = ['except' => ['api/*']]`.
+### Penjelasan Status
 
-### 8.2 Contoh pemakaian
+| Status | Keterangan |
+|---|---|
+| `diajukan` | Permintaan baru dikirim oleh perangkat daerah. |
+| `diverifikasi` | Permintaan telah melalui proses verifikasi. |
+| `ditolak` | Permintaan tidak diterima dan harus disertai alasan penolakan. |
+| `disetujui` | Permintaan disetujui untuk ditindaklanjuti. |
+| `dikerjakan` | Permintaan sedang dikerjakan oleh developer. |
+| `selesai` | Pengerjaan permintaan telah diselesaikan. |
 
-**Login**
+### Aturan Bisnis
+
+1. Perangkat daerah hanya dapat mengelola permintaan sesuai ruang lingkup aksesnya.
+2. Permintaan yang baru diajukan harus melalui proses verifikasi.
+3. Permintaan yang ditolak harus memiliki alasan penolakan.
+4. Permintaan yang disetujui harus memiliki prioritas dan developer yang ditugaskan.
+5. Developer hanya dapat menangani permintaan sesuai penugasannya.
+6. Penyelesaian permintaan harus disertai catatan penyelesaian.
+7. Setiap perubahan status dicatat dalam riwayat penanganan.
+8. Perubahan status harus mengikuti aturan transisi yang ditentukan backend.
+
+---
+
+## Hak Akses Pengguna
+
+| Peran | Tanggung Jawab |
+|---|---|
+| Admin | Mengelola dan memantau permintaan, melakukan verifikasi, persetujuan, penolakan, serta penugasan developer. |
+| Developer | Melihat permintaan yang ditugaskan dan memperbarui progres pengerjaan. |
+| Operator Perangkat Daerah | Mengajukan dan memantau permintaan dari perangkat daerahnya. |
+
+Hak akses diperiksa pada backend. Pembatasan akses tidak hanya mengandalkan tampilan antarmuka, tetapi juga diterapkan pada proses pengolahan data.
+
+---
+
+## Autentikasi dan Keamanan
+
+### Autentikasi API
+
+API menggunakan mekanisme Bearer Token.
+
+Alur autentikasi:
+
+1. Pengguna mengirimkan username dan password.
+2. Backend memvalidasi kredensial.
+3. Jika valid, backend menghasilkan token autentikasi.
+4. Token dikirimkan kepada aplikasi klien.
+5. Aplikasi klien menyertakan token pada request API berikutnya.
+6. Backend memvalidasi token sebelum memproses request yang membutuhkan autentikasi.
+
+Token API disimpan dalam bentuk hash SHA-256 pada database. Token asli diberikan kepada pengguna ketika proses autentikasi berhasil dan tidak disimpan sebagai teks biasa di database.
+
+### Pembatasan Akses
+
+Backend melakukan pemeriksaan terhadap:
+
+- Status autentikasi pengguna.
+- Peran pengguna.
+- Kepemilikan permintaan.
+- Penugasan developer.
+- Kelayakan perubahan status.
+- Validasi input sebelum data diproses.
+
+### Validasi Data
+
+Validasi dilakukan pada backend untuk memastikan data yang diterima sesuai dengan kebutuhan aplikasi.
+
+### Konfigurasi Environment
+
+Informasi sensitif seperti kredensial database dan konfigurasi aplikasi disimpan dalam file environment.
+
+File `.env` tidak boleh dimasukkan ke repository.
+
+---
+
+# Dokumentasi REST API
+
+REST API digunakan sebagai penghubung antara aplikasi klien dengan backend CodeIgniter 4.
+
+Seluruh route API didefinisikan pada:
+
+```text
+backend/app/Config/Routes.php
+```
+
+Namespace controller API:
+
+```php
+App\Controllers\Api
+```
+
+## Base URL
+
+Untuk lingkungan lokal:
+
+```text
+http://localhost:8080/api
+```
+
+Untuk lingkungan produksi, ganti dengan alamat backend yang digunakan.
+
+## Autentikasi API
+
+Seluruh endpoint di dalam grup `auth` membutuhkan Bearer Token, kecuali endpoint login.
+
+Format header:
+
+```http
+Authorization: Bearer TOKEN_PENGGUNA
+Accept: application/json
+```
+
+Token diperoleh melalui endpoint login.
+
+## Ringkasan Endpoint
+
+### 1. Autentikasi
+
+| Method | Endpoint | Fungsi | Hak Akses |
+|---|---|---|---|
+| POST | `/api/login` | Melakukan autentikasi pengguna dan mendapatkan token akses. | Publik |
+| POST | `/api/logout` | Mengakhiri autentikasi dengan menghapus token pengguna. | Terautentikasi |
+| GET | `/api/me` | Mengambil informasi pengguna yang sedang login. | Terautentikasi |
+
+Endpoint login menggunakan filter `throttle` untuk membatasi percobaan login maksimal 5 kali per menit per IP sesuai konfigurasi filter.
+
+### 2. Pengelolaan Permintaan
+
+| Method | Endpoint | Fungsi | Hak Akses |
+|---|---|---|---|
+| GET | `/api/permintaan` | Mengambil daftar permintaan sesuai ruang lingkup akses pengguna. | Terautentikasi |
+| GET | `/api/permintaan/{id}` | Mengambil detail permintaan berdasarkan ID. | Terautentikasi |
+| POST | `/api/permintaan` | Membuat pengajuan permintaan baru. | Operator |
+
+### 3. Pengelolaan Status Permintaan
+
+| Method | Endpoint | Fungsi | Hak Akses |
+|---|---|---|---|
+| PATCH | `/api/permintaan/{id}/status` | Memperbarui status dan menjalankan proses penanganan permintaan. | Admin dan Developer |
+
+Endpoint ini digunakan untuk menjalankan proses verifikasi, penolakan, persetujuan, memulai pengerjaan, hingga menyelesaikan permintaan sesuai aturan transisi status backend.
+
+Pada proses persetujuan, admin dapat menentukan prioritas dan developer yang bertanggung jawab.
+
+### 4. Pengelolaan Lampiran
+
+| Method | Endpoint | Fungsi | Hak Akses |
+|---|---|---|---|
+| POST | `/api/permintaan/{id}/lampiran` | Mengunggah lampiran untuk permintaan tertentu. | Pengguna yang berhak melihat permintaan |
+| GET | `/api/permintaan/{id}/lampiran/{lampiran_id}` | Melihat atau melakukan preview lampiran. | Pengguna yang berhak melihat permintaan |
+
+Endpoint preview menggunakan dua parameter:
+- `id`: ID permintaan.
+- `lampiran_id`: ID lampiran.
+
+### 5. Data Pendukung
+
+| Method | Endpoint | Fungsi | Hak Akses |
+|---|---|---|---|
+| GET | `/api/getdeveloper` | Mengambil data developer untuk kebutuhan pilihan penugasan developer. | Admin dan Developer |
+
+## Contoh Penggunaan API
+
+Contoh berikut menggunakan `curl`. Sesuaikan alamat server dan data dengan lingkungan pengujian.
+
+### 1. Login
+
+**Endpoint:**
+
+```http
+POST /api/login
+```
+
+**Request:**
 
 ```bash
 curl -X POST http://localhost:8080/api/login \
-  -H "Accept: application/json" -H "Content-Type: application/json" \
-  -d '{"username":"operator.dinas","password":"Operator#2026"}'
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "username": "admin",
+    "password": "Admin#2026"
+  }'
 ```
 
-```json
-{
-  "success": true,
-  "message": "Login berhasil",
-  "data": {
-    "token": "7f3a9c...",
-    "user": {
-      "id": 4,
-      "nama": "Operator Dinas A",
-      "username": "operator.dinas",
-      "peran": "operator",
-      "perangkat_daerah": "Dinas Contoh A"
-    }
-  }
-}
+Jika autentikasi berhasil, backend mengembalikan respons login yang berisi informasi pengguna dan token akses.
+
+Simpan token yang diterima untuk digunakan pada request berikutnya.
+
+### 2. Mengambil Informasi Pengguna
+
+**Endpoint:**
+
+```http
+GET /api/me
 ```
 
-**Daftar permintaan**
+**Request:**
 
 ```bash
-curl "http://localhost:8080/api/permintaan?status=diverifikasi&page=1&per_page=10" \
-  -H "Accept: application/json" -H "Authorization: Bearer <TOKEN>"
+curl -X GET http://localhost:8080/api/me \
+  -H "Authorization: Bearer TOKEN_PENGGUNA" \
+  -H "Accept: application/json"
 ```
 
-```json
-{
-  "success": true,
-  "message": "Data permintaan berhasil diambil",
-  "data": [
-    {
-      "id": 12,
-      "nomor": "REQ-2026-0012",
-      "judul": "Aplikasi antrean layanan kecamatan",
-      "jenis": "aplikasi_baru",
-      "status": "diverifikasi",
-      "prioritas": "tinggi",
-      "perangkat_daerah": "Kecamatan Contoh B",
-      "target_tanggal": "2027-02-01",
-      "updated_at": "2026-12-09T09:15:00+07:00"
-    }
-  ],
-  "meta": { "page": 1, "per_page": 10, "total": 1 }
-}
+Digunakan untuk mengetahui identitas dan informasi pengguna yang sedang terautentikasi.
+
+### 3. Mengambil Daftar Permintaan
+
+**Endpoint:**
+
+```http
+GET /api/permintaan
 ```
 
-**Detail + riwayat**
+**Request:**
 
 ```bash
-curl http://localhost:8080/api/permintaan/12 \
-  -H "Accept: application/json" -H "Authorization: Bearer <TOKEN>"
+curl -X GET http://localhost:8080/api/permintaan \
+  -H "Authorization: Bearer TOKEN_PENGGUNA" \
+  -H "Accept: application/json"
 ```
+
+Backend mengembalikan daftar permintaan sesuai hak akses pengguna.
+
+### 4. Melihat Detail Permintaan
+
+**Endpoint:**
+
+```http
+GET /api/permintaan/{id}
+```
+
+**Request:**
+
+```bash
+curl -X GET http://localhost:8080/api/permintaan/1 \
+  -H "Authorization: Bearer TOKEN_PENGGUNA" \
+  -H "Accept: application/json"
+```
+
+Ganti `1` dengan ID permintaan yang ingin dilihat.
+
+### 5. Membuat Pengajuan Permintaan
+
+**Endpoint:**
+
+```http
+POST /api/permintaan
+```
+
+Endpoint ini hanya dapat digunakan oleh pengguna dengan peran operator.
+
+**Request:**
+
+```bash
+curl -X POST http://localhost:8080/api/permintaan \
+  -H "Authorization: Bearer TOKEN_OPERATOR" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "judul": "Pengembangan Aplikasi Pelayanan",
+    "deskripsi": "Permintaan pengembangan aplikasi pelayanan berbasis web",
+    "tujuan": "Mempermudah proses pelayanan masyarakat"
+  }'
+```
+
+Nama field pada contoh perlu disesuaikan dengan validasi input pada `PermintaanController::store()`.
+
+### 6. Memperbarui Status Permintaan
+
+**Endpoint:**
+
+```http
+PATCH /api/permintaan/{id}/status
+```
+
+Endpoint ini digunakan oleh admin dan developer untuk memperbarui status permintaan.
+
+**Contoh verifikasi:**
+
+```bash
+curl -X PATCH http://localhost:8080/api/permintaan/1/status \
+  -H "Authorization: Bearer TOKEN_ADMIN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json" \
+  -d '{
+    "status": "diverifikasi"
+  }'
+```
+
+**Contoh persetujuan dan penugasan developer:**
 
 ```json
 {
-  "success": true,
-  "message": "Detail permintaan berhasil diambil",
-  "data": {
-    "id": 12,
-    "nomor": "REQ-2026-0012",
-    "judul": "Aplikasi antrean layanan kecamatan",
-    "deskripsi": "Kebutuhan fiktif ...",
-    "status": "diverifikasi",
-    "prioritas": "tinggi",
-    "developer": null,
-    "riwayat_status": [
-      { "status_dari": null, "status_ke": "diajukan", "oleh": "Operator Kec. B",
-        "catatan": null, "waktu": "2026-12-08T10:00:00+07:00" },
-      { "status_dari": "diajukan", "status_ke": "diverifikasi", "oleh": "Admin Diskominfo",
-        "catatan": null, "waktu": "2026-12-09T09:15:00+07:00" }
-    ]
-  }
+  "status": "disetujui",
+  "prioritas": "tinggi",
+  "developer_id": 2
 }
 ```
 
-**Logout**
+**Contoh penolakan:**
+
+```json
+{
+  "status": "ditolak",
+  "catatan": "Permintaan belum memenuhi persyaratan."
+}
+```
+
+**Contoh memulai pengerjaan:**
+
+```json
+{
+  "status": "dikerjakan",
+  "catatan": "Pengerjaan permintaan mulai dilakukan."
+}
+```
+
+**Contoh penyelesaian:**
+
+```json
+{
+  "status": "selesai",
+  "catatan": "Pengembangan aplikasi telah selesai."
+}
+```
+
+> Nama field catatan dan bentuk payload harus mengikuti validasi aktual pada controller dan service. Contoh di atas menggambarkan data yang dikirim untuk setiap proses, bukan jaminan bahwa seluruh nama field sudah identik dengan implementasi.
+
+Perubahan status harus mengikuti transisi yang diperbolehkan backend. Request dengan transisi tidak valid akan ditolak.
+
+### 7. Mengambil Data Developer
+
+**Endpoint:**
+
+```http
+GET /api/getdeveloper
+```
+
+**Request:**
+
+```bash
+curl -X GET http://localhost:8080/api/getdeveloper \
+  -H "Authorization: Bearer TOKEN_ADMIN" \
+  -H "Accept: application/json"
+```
+
+Digunakan untuk mengambil daftar developer yang dapat ditampilkan pada pilihan penugasan developer.
+
+### 8. Mengunggah Lampiran
+
+**Endpoint:**
+
+```http
+POST /api/permintaan/{id}/lampiran
+```
+
+Pengunggahan menggunakan format `multipart/form-data`.
+
+**Request:**
+
+```bash
+curl -X POST http://localhost:8080/api/permintaan/1/lampiran \
+  -H "Authorization: Bearer TOKEN_PENGGUNA" \
+  -H "Accept: application/json" \
+  -F "lampiran=@/path/ke/dokumen.pdf"
+```
+
+Keterangan:
+
+- `1` merupakan ID permintaan.
+- `/path/ke/dokumen.pdf` merupakan lokasi file yang akan diunggah.
+- `lampiran` merupakan contoh nama field file. Sesuaikan dengan implementasi controller apabila berbeda.
+
+Backend akan memproses file dan menghubungkannya dengan permintaan terkait sesuai validasi yang diterapkan.
+
+### 9. Melihat Lampiran
+
+**Endpoint:**
+
+```http
+GET /api/permintaan/{id}/lampiran/{lampiran_id}
+```
+
+**Request:**
+
+```bash
+curl -X GET http://localhost:8080/api/permintaan/1/lampiran/1 \
+  -H "Authorization: Bearer TOKEN_PENGGUNA"
+```
+
+Parameter:
+
+| Parameter | Keterangan |
+|---|---|
+| `id` | ID permintaan. |
+| `lampiran_id` | ID lampiran yang ingin dilihat. |
+
+Endpoint ini digunakan untuk menampilkan atau melakukan preview dokumen maupun gambar yang terkait dengan permintaan.
+
+### 10. Logout
+
+**Endpoint:**
+
+```http
+POST /api/logout
+```
+
+**Request:**
 
 ```bash
 curl -X POST http://localhost:8080/api/logout \
-  -H "Accept: application/json" -H "Authorization: Bearer <TOKEN>"
+  -H "Authorization: Bearer TOKEN_PENGGUNA" \
+  -H "Accept: application/json"
 ```
 
-### 8.3 Kode respons galat
+Endpoint logout digunakan untuk mengakhiri autentikasi dengan menghapus token yang sedang digunakan.
 
-| Kode | Kapan | Contoh |
-|---|---|---|
-| 200 | Berhasil | |
-| 401 | Token tidak ada/salah/kedaluwarsa; login gagal | `{"success":false,"message":"Username atau password salah"}` |
-| 403 | Token sah tetapi bukan haknya | `{"success":false,"message":"Anda tidak berhak mengakses data ini"}` |
-| 404 | Data tidak ditemukan | `{"success":false,"message":"Permintaan tidak ditemukan"}` |
-| 422 | Validasi gagal | lihat di bawah |
-| 500 | Galat server (tanpa stack trace) | `{"success":false,"message":"Terjadi kesalahan pada server"}` |
+## Penanganan Endpoint Tidak Ditemukan
 
-```json
-{
-  "success": false,
-  "message": "Validasi gagal",
-  "errors": {
-    "username": ["Username wajib diisi"],
-    "password": ["Password wajib diisi"]
-  }
-}
-```
+Backend menyediakan route khusus untuk menangani endpoint API yang tidak terdaftar.
 
-> Semua respons API lewat `ApiBaseController` (memakai `ResponseTrait`) agar formatnya seragam. Galat tak terduga ditangkap `try/catch` di controller dasar, dicatat ke log, dan dikembalikan sebagai 500 JSON tanpa stack trace.
+Request dengan metode berikut yang tidak cocok dengan route terdaftar akan diarahkan ke `NotFoundController`:
 
-Koleksi Postman: `/docs/postman_collection.json` (impor, set variabel `base_url`, jalankan **Login** dahulu).
+- GET
+- POST
+- PUT
+- PATCH
+- DELETE
+
+Respons dikembalikan dalam format JSON dengan status HTTP `404 Not Found`.
+
+## Filter API
+
+| Filter | Fungsi |
+|---|---|
+| `auth` | Memastikan pengguna memiliki autentikasi Bearer Token yang valid. |
+| `role` | Membatasi akses endpoint berdasarkan peran pengguna. |
+| `throttle` | Membatasi jumlah percobaan login. |
+
+Filter diterapkan pada route sebelum request diproses oleh controller.
 
 ---
 
-## 9. Keamanan
+## Pengelolaan Lampiran
 
-| Ancaman / Kontrol | Cara penanganan |
-|---|---|
-| **SQL Injection** | Seluruh akses data lewat Model/Query Builder CI4 dengan **query binding**; tidak ada query berisi string gabungan input pengguna. |
-| **XSS** | Semua output View memakai `esc()`; tidak ada output mentah dari input pengguna. Mobile menampilkan teks sebagai `<Text>` biasa. |
-| **CSRF** | Filter `csrf` aktif global untuk web; form memakai `csrf_field()`; AJAX mengirim header `X-CSRF-TOKEN` (token diperbarui dari respons). API dikecualikan karena memakai Bearer token. |
-| **Hash password** | `password_hash()` dengan bcrypt (cost 12). Tidak ada password/token tersimpan polos. |
-| **Token API** | Dibuat dengan `random_bytes(32)`; hanya hash SHA-256 yang disimpan; punya `expires_at`; dihapus saat logout. |
-| **Brute-force login** | Filter `throttle` (service `Throttler` CI4), mis. 5 percobaan per menit per IP. |
-| **Fixation sesi** | `session()->regenerate()` setelah login web; `session()->destroy()` saat logout. |
-| **Kontrol akses / IDOR** | Filter `authWeb`/`authApi`/`role` + **query scoping** di service. Operator hanya `WHERE perangkat_daerah_id = miliknya`; developer hanya `WHERE developer_id = dirinya`. Mengganti ID di URL → **403/404**. Berlaku di web **dan** API. |
-| **Perpindahan status ilegal** | Mesin status di `PermintaanService`; cek peran + transisi + syarat wajib → 422/403. |
-| **Upload file** | Validasi `ext_in[pdf,jpg,jpeg,png]`, `mime_in`, `max_size[2048]`; nama file diganti acak (`getRandomName()`); disimpan di `writable/uploads` (bukan `public`); diunduh lewat controller yang memeriksa hak akses. |
-| **Mass assignment** | `$allowedFields` eksplisit di Model; `status`, `prioritas`, `developer_id` tidak diterima dari form operator. |
-| **Kebocoran data** | Respons API dibentuk eksplisit (tanpa `password`, `token_hash`); log tidak mencatat password/token. |
-| **Kredensial** | `.env` ada di `.gitignore`; hanya `.env.example` yang di-commit. |
-| **Galat produksi** | `CI_ENVIRONMENT = production` menyembunyikan stack trace; galat hanya dicatat di `writable/logs`. |
-| **Header keamanan** | Filter `secureheaders` bawaan CI4 diaktifkan (`X-Frame-Options`, `X-Content-Type-Options`, dll). |
-| **Mobile** | Token di `expo-secure-store` (bukan AsyncStorage); token dihapus saat logout atau menerima 401. |
+Lampiran digunakan sebagai dokumen pendukung dalam pengajuan permintaan pengembangan aplikasi.
 
-### Checklist uji keamanan mandiri
+Contoh dokumen pendukung:
 
-- [ ] Login operator A → buka `/permintaan/{id}` milik dinas B → **403/404**
-- [ ] `GET /api/permintaan/{id}` milik dinas B dengan token operator A → **403**
-- [ ] Developer membuka permintaan yang bukan tugasnya → ditolak
-- [ ] Operator mencoba mengubah status → ditolak
-- [ ] Lompat status (mis. diajukan → selesai) → **422**
-- [ ] Upload `.php`, `.exe`, atau file > 2 MB → ditolak
-- [ ] Akses langsung ke berkas lampiran lewat URL → tidak bisa (di luar `public/`)
-- [ ] Input `<script>alert(1)</script>` pada judul → tampil sebagai teks
-- [ ] Input `' OR 1=1 --` pada pencarian → tidak berpengaruh
-- [ ] Form web tanpa token CSRF → ditolak
-- [ ] Respons API tidak memuat `password` / token
-- [ ] Galat 500 tidak menampilkan stack trace
+- Surat permohonan pengembangan aplikasi.
+- Dokumen kebutuhan sistem.
+- Dokumen spesifikasi atau alur proses bisnis.
+- Dokumen pendukung lainnya.
 
----
+Berkas lampiran dikelola oleh backend dan disimpan pada direktori penyimpanan aplikasi.
 
-## 10. Fitur Web
-
-| Halaman | Isi |
-|---|---|
-| Login | Validasi input, pesan galat jelas |
-| Dashboard | Jumlah per status; admin juga per perangkat daerah dan per prioritas |
-| Daftar permintaan | DataTables (cari, urut, paginasi, filter status via AJAX) |
-| Formulir | Validasi client-side + server-side, galat per field, unggah lampiran |
-| Detail | Data, lampiran, riwayat, tombol aksi sesuai peran (ubah status via AJAX) |
-| Data master (admin) | CRUD pengguna dan perangkat daerah |
-
-Responsif (360 px, tablet, desktop) dengan Bootstrap 5; antarmuka berbahasa Indonesia.
-
-## 11. Fitur Mobile (React Native Expo)
-
-| Layar | Isi |
-|---|---|
-| Login | `POST /api/login`, tampilkan galat login, token di `expo-secure-store` |
-| Daftar permintaan | Label/warna status, loading, data kosong, galat jaringan, pull-to-refresh (`RefreshControl`) |
-| Detail permintaan | Data + riwayat status |
-| Logout | `POST /api/logout` + hapus token lokal |
-| Pengaturan server | Ubah alamat API (disimpan di AsyncStorage) |
-
-Struktur `mobile/expo/src/`:
+Lokasi penyimpanan:
 
 ```text
-api/         client.ts (axios + interceptor Bearer & 401), authService.ts, permintaanService.ts
-types/       model data (Permintaan, User, RiwayatStatus, ApiResponse<T>)
-store/       AuthContext / Zustand (token, user, baseUrl)
-screens/     LoginScreen, ListScreen, DetailScreen, SettingsScreen
-components/  StatusBadge, EmptyState, ErrorState, LoadingView
-config/      apiConfig.ts (baca baseUrl dari AsyncStorage → fallback EXPO_PUBLIC_API_URL)
-navigation/  AppNavigator (React Navigation: stack, guard berdasarkan token)
+backend/writable/uploads/
 ```
 
-Pemisahan lapisan: **screens** (tampilan) → **store** (state) → **api/services** (HTTP) → **types** (model).
+Informasi berkas disimpan dalam database dan dihubungkan dengan permintaan terkait.
+
+Jenis berkas dan batas ukuran mengikuti validasi yang diterapkan pada backend.
 
 ---
 
-## 12. Status Fitur
+## Pengujian
 
-**Selesai**
+Aspek pengujian meliputi:
 
-- [ ] Login/logout web + hak akses 3 peran
-- [ ] CRUD permintaan + mesin status + riwayat
-- [ ] Upload lampiran
-- [ ] Dashboard, DataTables, AJAX
-- [ ] Data master pengguna & perangkat daerah
-- [ ] 5 endpoint API wajib + koleksi Postman
-- [ ] Mobile: login, daftar, detail, logout, pengaturan server
-- [ ] APK di `/release`
+- Autentikasi pengguna.
+- Pembatasan akses berdasarkan peran.
+- Pengajuan permintaan.
+- Verifikasi permintaan.
+- Penolakan permintaan.
+- Persetujuan dan penentuan prioritas.
+- Penugasan developer.
+- Perubahan status pengerjaan.
+- Pencatatan riwayat status.
+- Pengunggahan lampiran.
+- Validasi input.
+- Penanganan request tanpa autentikasi.
+- Penanganan request tanpa izin.
+- Penanganan endpoint yang tidak ditemukan.
 
-**Belum selesai / catatan jujur**
+Dokumentasi pengujian API dapat ditempatkan pada:
 
-- *(tuliskan apa adanya beserta alasannya)*
-
-> Ganti `[ ]` menjadi `[x]` hanya untuk fitur yang benar-benar sudah berjalan.
+```text
+docs/postman/
+```
 
 ---
 
-## 13. Library & Template Pihak Ketiga
+## Akun Pengujian
 
-| Nama | Kegunaan | Lisensi |
+Akun berikut digunakan sebagai data simulasi untuk kebutuhan pengujian aplikasi.
+
+| Peran | Username | Password |
 |---|---|---|
-| CodeIgniter 4 | Framework backend | MIT |
-| Bootstrap 5 | UI responsif | MIT |
-| DataTables + jQuery | Tabel interaktif | MIT |
-| Chart.js *(opsional)* | Grafik dashboard | MIT |
-| React Native + Expo | Framework mobile | MIT |
-| React Navigation | Navigasi | MIT |
-| axios | HTTP client | MIT |
-| expo-secure-store | Penyimpanan token aman | MIT |
-| @react-native-async-storage/async-storage | Menyimpan alamat server | MIT |
-| expo-build-properties | Izin cleartext HTTP (jaringan lokal) | MIT |
-| Zustand / Context API | State management | MIT |
+| Admin | `admin` | `Admin#2026` |
+| Developer | `dev1` | `Dev#2026` |
+| Developer | `dev2` | `Dev#2026` |
+| Operator Perangkat Daerah | `operator.dinas` | `Operator#2026` |
+| Operator Kecamatan | `operator.kecamatan` | `Operator#2026` |
 
-*(Sesuaikan dengan yang benar-benar dipakai. Template admin/starter kit juga wajib disebut.)*
+> Akun di atas hanya untuk lingkungan pengujian. Jangan menggunakan kredensial tersebut pada lingkungan produksi.
 
 ---
 
-## 14. Penggunaan AI
+## Dokumentasi Tambahan
 
-Lihat [`docs/pernyataan-ai.md`](docs/pernyataan-ai.md).
+Dokumentasi pendukung proyek disimpan dalam direktori `docs/`.
 
-## 15. Bukti Pengumpulan
+| Direktori / File | Keterangan |
+|---|---|
+| `docs/erd/` | Diagram relasi database. |
+| `docs/postman/` | Dokumentasi dan koleksi pengujian API. |
+| `docs/screenshots/web/` | Dokumentasi tampilan aplikasi web. |
+| `docs/screenshots/mobile/` | Dokumentasi tampilan aplikasi mobile. |
+| `docs/pernyataan-ai.md` | Pernyataan penggunaan AI dalam pengembangan proyek. |
 
-- Tag: `snapshot-10des`
-- Hash commit terakhir: `________`
-- Tautan repositori: `________`
-- Tautan APK: `________`
+---
+
+## Penggunaan AI
+
+AI digunakan sebagai alat bantu selama proses pengembangan, antara lain untuk:
+
+- Membantu memahami dan mengevaluasi pendekatan implementasi.
+- Membantu mengidentifikasi potensi kesalahan kode.
+- Membantu menyusun dan memperbaiki dokumentasi.
+- Memberikan masukan terhadap struktur kode dan keamanan aplikasi.
+- Membantu proses debugging.
+
+Seluruh keputusan implementasi, penyesuaian kode, pengujian, dan integrasi tetap dilakukan serta diperiksa oleh pengembang.
+
+Rincian penggunaan AI dapat dilihat pada:
+
+```text
+docs/pernyataan-ai.md
+```
+
+---
+
+## Status Pengembangan
+
+| Komponen | Status |
+|---|---|
+| Struktur backend CodeIgniter 4 | Dikembangkan |
+| Konfigurasi database | Dikembangkan |
+| Autentikasi API | Dikembangkan |
+| Pengelolaan permintaan | Dikembangkan |
+| Verifikasi dan persetujuan | Dikembangkan |
+| Penentuan prioritas dan developer | Dikembangkan |
+| Riwayat perubahan status | Dikembangkan |
+| Pengelolaan lampiran | Dikembangkan |
+| Antarmuka web | Dikembangkan |
+| Aplikasi mobile Expo | Dikembangkan |
+| Docker | Dikembangkan |
+| Dokumentasi API | Dikembangkan |
+| Pengujian menyeluruh | Perlu dilengkapi |
+
+Status pada tabel ini tidak menggantikan hasil pengujian. Setiap fitur perlu diverifikasi melalui aplikasi dan API sebelum dinyatakan selesai sepenuhnya.
+
+---
+
+## Informasi Pengumpulan
+
+**Nama Proyek:** Sistem Pengelolaan Permintaan Pengembangan Aplikasi Perangkat Daerah
+
+**Instansi:** Dinas Komunikasi dan Informatika Kabupaten Lampung Utara
+
+**Keperluan:** Tugas Proyek Seleksi Tenaga Ahli Full Stack Developer Tahun 2026
+
+**Repository:**
+
+https://github.com/erlanggahandika/interview
+
+**Tag Snapshot:**
+
+```text
+snapshot-10des
+```
+
+**File APK:**
+
+File APK aplikasi mobile dapat ditempatkan pada direktori:
+
+```text
+release/
+```
+
+
+---
+
+## Penutup
+
+Proyek ini merupakan prototipe sistem pengelolaan permintaan pengembangan aplikasi yang mengintegrasikan proses pengajuan, verifikasi, persetujuan, penugasan, pengerjaan, hingga penyelesaian permintaan dalam satu sistem.
+
+Dengan backend terpusat dan dukungan REST API, sistem dirancang agar dapat digunakan melalui aplikasi web maupun mobile dengan pengelolaan data dan aturan bisnis yang konsisten.

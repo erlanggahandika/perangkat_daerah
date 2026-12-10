@@ -78,6 +78,25 @@ class AuthService
             ];
         }, $developers);
     }
+
+    public function getDataUsers(): array
+    {
+        return model(UserModel::class)
+            ->select([
+                'users.id',
+                'users.nama',
+                'users.peran',
+                'users.email',
+                'users.perangkat_daerah_id',
+                'pd.nama AS nama_perangkat_daerah',
+            ])
+            ->join(
+                'perangkat_daerah pd',
+                'pd.id = users.perangkat_daerah_id',
+                'left'
+            )
+            ->findAll();
+    }
     
     /**
      * Menghapus API token pengguna yang sedang login.
