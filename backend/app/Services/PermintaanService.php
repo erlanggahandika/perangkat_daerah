@@ -712,7 +712,7 @@ private function pastikanBolehKelolaPengajuan(
     // Hanya permintaan yang belum diverifikasi yang boleh dikelola.
     if ($permintaan['status'] !== 'diajukan') {
         throw new InvalidTransitionException(
-            'Permintaan hanya dapat diedit atau dihapus selama statusnya diajukan.'
+            'Permintaan hanya dapat diedit atau dihapus selama statusnya diajukan ya.'
         );
     }
 

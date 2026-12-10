@@ -21,6 +21,8 @@ $routes->post('logout', 'Web\AuthController::logout');
     $routes->get('permintaan', 'Web\PermintaanController::index');
     $routes->get('permintaan/(:num)', 'Web\PermintaanController::detail/$1');
 
+$routes->get('users', 'Web\UserController::index');
+
 // ============================================================
 // API ROUTES
 // Autentikasi menggunakan Bearer Token (auth).
@@ -98,6 +100,11 @@ $routes->group('api', [
 
         // Mengambil daftar developer untuk penugasan.
         $routes->get('getdeveloper', 'AuthController::dataDeveloper', [
+            'filter' => 'role:admin',
+        ]);
+
+        // Mengambil daftar User
+        $routes->get('get-data-users', 'AuthController::dataAllUsers', [
             'filter' => 'role:admin',
         ]);
 
