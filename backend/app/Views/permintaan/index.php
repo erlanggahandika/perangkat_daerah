@@ -25,7 +25,6 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
     <div id="info-pengguna" class="label-kecil"></div>
 
-    <!-- Tombol tambah hanya untuk operator -->
     <button
         type="button"
         id="btn-tambah"
@@ -157,7 +156,6 @@
                         >
                     </div>
 
-                    <!-- Upload lampiran saat membuat permintaan -->
                     <div class="mb-3">
                         <label for="tambah-lampiran" class="form-label">
                             Lampiran dokumen
@@ -206,43 +204,6 @@
 </div>
 
 
-<!-- =========================================================
-     MODAL DETAIL PERMINTAAN
-========================================================= -->
-
-<div class="modal fade" id="modal-detail" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title">Detail permintaan</h5>
-
-                <button
-                    type="button"
-                    class="btn-close"
-                    data-bs-dismiss="modal"
-                ></button>
-            </div>
-
-            <div class="modal-body" id="konten-detail">
-                <div class="text-center py-4">Memuat detail...</div>
-            </div>
-
-            <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    data-bs-dismiss="modal"
-                >
-                    Tutup
-                </button>
-            </div>
-
-        </div>
-    </div>
-</div>
-
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -251,7 +212,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // =========================================================
 
     const API_URL = '/api/permintaan';
-
     const token = localStorage.getItem('access_token');
 
     let pengguna = {};
@@ -263,15 +223,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     let halaman = 1;
-    let perHalaman = 10;
+    const perHalaman = 10;
     let totalData = 0;
 
-    let permintaanAktif = null;
-
     const peran = pengguna.peran || '';
-
     const bolehTambah = peran === 'operator';
-    const bolehUbahStatus = ['admin', 'developer'].includes(peran);
 
 
     // =========================================================
@@ -313,7 +269,6 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('info-pengguna').textContent =
         `${pengguna.nama || pengguna.username} • ${peran}`;
 
-    // Tampilkan tombol tambah hanya untuk operator.
     if (bolehTambah) {
         tombolTambah.classList.remove('d-none');
     }
@@ -337,63 +292,65 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    // Mengirim request ke API dengan Bearer Token.
+    // Mengirim request ke API menggunakan Bearer Token.
     // Mendukung JSON dan FormData.
-     async function requestAPI(url, options = {}) {
-    const headers = {
-        'Accept': 'application/json',
-        'Authorization': `Bearer ${token}`,
-        ...(options.headers || {})
-    };
+    async function requestAPI(url, options = {}) {
 
-    if (options.body && !(options.body instanceof FormData)) {
-        headers['Content-Type'] = 'application/json';
+        const headers = {
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${token}`,
+            ...(options.headers || {})
+        };
+
+        if (options.body && !(options.body instanceof FormData)) {
+            headers['Content-Type'] = 'application/json';
+        }
+
+        let response;
+
+        try {
+            response = await fetch(url, {
+                ...options,
+                headers
+            });
+        } catch (error) {
+            throw new Error(`Gagal menghubungi server: ${error.message}`);
+        }
+
+        const responseText = await response.text();
+
+        let hasil;
+
+        try {
+            hasil = JSON.parse(responseText);
+        } catch (error) {
+            console.error('Respons asli server:', responseText);
+
+            throw new Error(
+                `HTTP ${response.status} - Respons server bukan JSON`
+            );
+        }
+
+        if (response.status === 401) {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user');
+
+            window.location.href = '/login';
+
+            throw new Error('Sesi berakhir. Silakan login kembali.');
+        }
+
+        if (!response.ok || hasil.success !== true) {
+            throw new Error(
+                `HTTP ${response.status} - ${hasil.message || 'Terjadi kesalahan pada server'}`
+            );
+        }
+
+        return hasil;
     }
 
-    let response;
 
-    try {
-        response = await fetch(url, {
-            ...options,
-            headers
-        });
-    } catch (error) {
-        throw new Error(`Gagal menghubungi server: ${error.message}`);
-    }
-
-    const responseText = await response.text();
-
-    let hasil;
-
-    try {
-        hasil = JSON.parse(responseText);
-    } catch (error) {
-        console.error('Respons asli server:', responseText);
-
-        throw new Error(
-            `HTTP ${response.status} - Respons server bukan JSON:\n${responseText || '(Respons kosong)'}`
-        );
-    }
-
-    if (response.status === 401) {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-
-        throw new Error('Sesi berakhir. Silakan login kembali.');
-    }
-
-    if (!response.ok || hasil.success !== true) {
-        throw new Error(
-            `HTTP ${response.status} - ${hasil.message || 'Terjadi kesalahan pada server'}`
-        );
-    }
-
-    return hasil;
-}
-
-
-    // Mengunggah satu atau beberapa file lampiran.
+    // Upload satu atau beberapa file lampiran.
     async function unggahLampiran(id, files) {
 
         if (!files || files.length === 0) {
@@ -413,7 +370,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    // Menampilkan pesan error pada halaman.
+    // Menampilkan pesan error.
     function tampilkanPesan(teks) {
         pesan.textContent = teks;
         pesan.classList.remove('d-none');
@@ -427,8 +384,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
 
-    // Format tanggal agar lebih mudah dibaca.
+    // Format tanggal.
     function formatTanggal(tanggal) {
+
         if (!tanggal) {
             return '-';
         }
@@ -535,11 +493,8 @@ document.addEventListener('DOMContentLoaded', function () {
             return `
                 <tr>
                     <td>${escapeHTML(item.nomor)}</td>
-
                     <td>${escapeHTML(item.judul)}</td>
-
                     <td>${escapeHTML(item.perangkat_daerah)}</td>
-
                     <td>${escapeHTML(item.prioritas || '-')}</td>
 
                     <td>
@@ -551,13 +506,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     <td>${formatTanggal(item.target_tanggal)}</td>
 
                     <td>
-                        <button
-                            type="button"
-                            class="btn btn-sm btn-outline-dark btn-detail"
-                            data-id="${Number(item.id)}"
+                        <a
+                            href="/permintaan/${encodeURIComponent(item.id)}"
+                            class="btn btn-sm btn-outline-dark"
                         >
                             Detail
-                        </button>
+                        </a>
                     </td>
                 </tr>
             `;
@@ -567,421 +521,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // =========================================================
-    // GET /api/permintaan/{id}
-    // Mengambil detail permintaan.
-    // =========================================================
-
-    async function lihatDetail(id) {
-
-        const modalElement = document.getElementById('modal-detail');
-
-        const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
-
-        const konten = document.getElementById('konten-detail');
-
-        konten.innerHTML = `
-            <div class="text-center py-4">
-                Memuat detail permintaan...
-            </div>
-        `;
-
-        modal.show();
-
-        try {
-
-            const hasil = await requestAPI(`${API_URL}/${id}`);
-
-            permintaanAktif = hasil.data;
-
-            renderDetail(permintaanAktif);
-
-        } catch (error) {
-
-            konten.innerHTML = `
-                <div class="alert alert-danger">
-                    ${escapeHTML(error.message)}
-                </div>
-            `;
-        }
-    }
-
-
-    // =========================================================
-    // RENDER DETAIL DAN RIWAYAT STATUS
-    // =========================================================
-
-    function renderDetail(data) {
-
-        const konten = document.getElementById('konten-detail');
-
-        const riwayat = data.riwayat_status || [];
-        const lampiran = data.lampiran || [];
-
-        const pilihanStatus = [
-            'diajukan',
-            'diverifikasi',
-            'ditolak',
-            'disetujui',
-            'dikerjakan',
-            'selesai'
-        ];
-
-        let html = `
-            <div class="mb-4">
-                <div class="label-kecil mb-1">Nomor permintaan</div>
-                <h5>${escapeHTML(data.nomor)}</h5>
-            </div>
-
-            <div class="mb-3">
-                <div class="label-kecil mb-1">Judul</div>
-                <div>${escapeHTML(data.judul)}</div>
-            </div>
-
-            <div class="row g-3 mb-3">
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Jenis</div>
-                    <div>${escapeHTML(data.jenis)}</div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Status</div>
-                    <div>${escapeHTML(data.status)}</div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Prioritas</div>
-                    <div>${escapeHTML(data.prioritas || '-')}</div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Target tanggal</div>
-                    <div>${formatTanggal(data.target_tanggal)}</div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Perangkat daerah</div>
-                    <div>${escapeHTML(data.perangkat_daerah?.nama ?? '-')}</div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Pemohon</div>
-                    <div>${escapeHTML(data.pemohon?.nama ?? '-')}</div>
-                </div>
-
-                <div class="col-md-6">
-                    <div class="label-kecil mb-1">Developer</div>
-                    <div>${escapeHTML(data.developer?.nama ?? '-')}</div>
-                </div>
-
-            </div>
-
-            <hr>
-
-            <div class="mb-4">
-                <div class="label-kecil mb-1">Deskripsi</div>
-                <div style="white-space: pre-wrap;">${escapeHTML(data.deskripsi)}</div>
-            </div>
-        `;
-
-
-        // Alasan penolakan jika tersedia.
-        if (data.alasan_penolakan) {
-            html += `
-                <div class="alert alert-warning">
-                    <strong>Alasan penolakan:</strong><br>
-                    ${escapeHTML(data.alasan_penolakan)}
-                </div>
-            `;
-        }
-
-
-        // =====================================================
-        // DAFTAR LAMPIRAN
-        // =====================================================
-
-        html += `
-            <hr>
-
-            <div class="mb-3">
-                <h6 class="mb-3">Lampiran dokumen</h6>
-        `;
-
-        if (lampiran.length > 0) {
-
-            html += `
-                <div class="list-group mb-3">
-
-                    ${lampiran.map(function (file) {
-
-                        return `
-                            <div class="list-group-item d-flex justify-content-between align-items-center">
-
-                                <div>
-                                    <div class="fw-semibold">
-                                        ${escapeHTML(file.nama_file)}
-                                    </div>
-
-                                    <small class="text-muted">
-                                        Tahap: ${escapeHTML(file.tahap || '-')}
-                                        &bull;
-                                        ${escapeHTML(file.tipe || '-')}
-                                    </small>
-                                </div>
-
-                                <small class="text-muted">
-                                    ${file.ukuran
-                                        ? (Number(file.ukuran) / 1024).toFixed(1) + ' KB'
-                                        : '-'
-                                    }
-                                </small>
-
-                            </div>
-                        `;
-
-                    }).join('')}
-
-                </div>
-            `;
-
-        } else {
-
-            html += `
-                <p class="text-muted">
-                    Belum ada lampiran.
-                </p>
-            `;
-        }
-
-
-        // Form upload lampiran.
-        html += `
-                <form id="form-lampiran" enctype="multipart/form-data">
-
-                    <div class="mb-3">
-                        <label for="file-lampiran" class="form-label">
-                            Tambahkan lampiran
-                        </label>
-
-                        <input
-                            type="file"
-                            id="file-lampiran"
-                            name="lampiran[]"
-                            class="form-control"
-                            accept=".jpg,.jpeg,.png,.webp,.pdf,.docx,.xlsx"
-                            multiple
-                            required
-                        >
-
-                        <div class="form-text">
-                            Format JPG, PNG, WEBP, PDF, DOCX, XLSX.
-                            Maksimal 5 MB per file.
-                        </div>
-                    </div>
-
-                    <div id="pesan-lampiran" class="alert alert-danger d-none"></div>
-
-                    <button
-                        type="submit"
-                        id="btn-upload-lampiran"
-                        class="btn btn-outline-dark"
-                    >
-                        Unggah lampiran
-                    </button>
-
-                </form>
-
-            </div>
-        `;
-
-
-        // =====================================================
-        // RIWAYAT PERUBAHAN STATUS
-        // =====================================================
-
-        html += `
-            <hr>
-
-            <h6 class="mb-3">Riwayat status</h6>
-        `;
-
-        if (riwayat.length) {
-
-            html += `
-                <div class="table-responsive">
-                    <table class="table table-sm">
-
-                        <thead>
-                            <tr>
-                                <th>Dari</th>
-                                <th>Menjadi</th>
-                                <th>Oleh</th>
-                                <th>Catatan</th>
-                                <th>Waktu</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            ${riwayat.map(function (item) {
-
-                                return `
-                                    <tr>
-                                        <td>${escapeHTML(item.status_dari || '-')}</td>
-                                        <td>${escapeHTML(item.status_ke)}</td>
-                                        <td>${escapeHTML(item.oleh || '-')}</td>
-                                        <td>${escapeHTML(item.catatan || '-')}</td>
-                                        <td>${escapeHTML(item.waktu || '-')}</td>
-                                    </tr>
-                                `;
-
-                            }).join('')}
-
-                        </tbody>
-
-                    </table>
-                </div>
-            `;
-
-        } else {
-
-            html += `
-                <p class="text-muted">
-                    Belum ada riwayat perubahan status.
-                </p>
-            `;
-        }
-
-
-        // =====================================================
-        // FORM PERUBAHAN STATUS
-        // =====================================================
-
-        if (bolehUbahStatus) {
-
-            html += `
-                <hr>
-
-                <h6 class="mb-3">Ubah status permintaan</h6>
-
-                <form id="form-status">
-
-                    <div class="mb-3">
-                        <label for="status-baru" class="form-label">
-                            Status tujuan
-                        </label>
-
-                        <select id="status-baru" class="form-select" required>
-
-                            <option value="">Pilih status</option>
-
-                            ${pilihanStatus.map(function (status) {
-
-                                return `
-                                    <option value="${status}">
-                                        ${status}
-                                    </option>
-                                `;
-
-                            }).join('')}
-
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="catatan-status" class="form-label">
-                            Catatan
-                        </label>
-
-                        <textarea
-                            id="catatan-status"
-                            class="form-control"
-                            rows="3"
-                            placeholder="Catatan perubahan status (jika diperlukan)"
-                        ></textarea>
-                    </div>
-
-                    <div id="pesan-status" class="alert alert-danger d-none"></div>
-
-                    <button
-                        type="submit"
-                        id="btn-ubah-status"
-                        class="btn btn-dark"
-                    >
-                        Simpan perubahan status
-                    </button>
-
-                </form>
-            `;
-        }
-
-        konten.innerHTML = html;
-    }
-
-
-    // =========================================================
-    // PATCH /api/permintaan/{id}/status
-    // Mengubah status permintaan.
-    // =========================================================
-
-    async function ubahStatus(event) {
-
-        event.preventDefault();
-
-        if (!permintaanAktif) {
-            return;
-        }
-
-        const statusBaru = document.getElementById('status-baru').value;
-        const catatan = document.getElementById('catatan-status').value;
-
-        const tombol = document.getElementById('btn-ubah-status');
-        const pesanStatus = document.getElementById('pesan-status');
-
-        if (!statusBaru) {
-            pesanStatus.textContent = 'Pilih status tujuan terlebih dahulu.';
-            pesanStatus.classList.remove('d-none');
-            return;
-        }
-
-        tombol.disabled = true;
-        tombol.textContent = 'Menyimpan...';
-
-        pesanStatus.classList.add('d-none');
-
-        try {
-
-            const hasil = await requestAPI(
-                `${API_URL}/${permintaanAktif.id}/status`,
-                {
-                    method: 'PATCH',
-                    body: JSON.stringify({
-                        status: statusBaru,
-                        catatan: catatan
-                    })
-                }
-            );
-
-            permintaanAktif = hasil.data;
-
-            renderDetail(permintaanAktif);
-
-            await muatPermintaan();
-
-        } catch (error) {
-
-            pesanStatus.textContent = error.message;
-            pesanStatus.classList.remove('d-none');
-
-            tombol.disabled = false;
-            tombol.textContent = 'Simpan perubahan status';
-        }
-    }
-
-
-    // =========================================================
     // POST /api/permintaan
-    // Membuat permintaan baru khusus operator.
+    // Membuat permintaan baru.
     // =========================================================
 
     async function tambahPermintaan(event) {
@@ -1020,12 +561,9 @@ document.addEventListener('DOMContentLoaded', function () {
             if (files.length > 0) {
 
                 try {
-
                     await unggahLampiran(permintaanId, files);
 
                 } catch (error) {
-
-                    // Permintaan tetap tersimpan meskipun upload gagal.
                     tampilkanPesan(
                         `Permintaan berhasil dibuat, tetapi lampiran gagal diunggah: ${error.message}`
                     );
@@ -1042,7 +580,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             // 5. Muat ulang daftar.
             halaman = 1;
-
             await muatPermintaan();
 
         } catch (error) {
@@ -1059,74 +596,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
     // =========================================================
-    // POST /api/permintaan/{id}/lampiran
-    // Upload lampiran melalui modal detail.
-    // =========================================================
-
-    async function uploadLampiranDetail(event) {
-
-        event.preventDefault();
-
-        if (!permintaanAktif) {
-            return;
-        }
-
-        const inputFile = document.getElementById('file-lampiran');
-        const tombol = document.getElementById('btn-upload-lampiran');
-        const pesanLampiran = document.getElementById('pesan-lampiran');
-
-        const files = inputFile.files;
-
-        if (!files.length) {
-            pesanLampiran.textContent = 'Pilih file terlebih dahulu.';
-            pesanLampiran.classList.remove('d-none');
-            return;
-        }
-
-        tombol.disabled = true;
-        tombol.textContent = 'Mengunggah...';
-
-        pesanLampiran.classList.add('d-none');
-
-        try {
-
-            // Upload file.
-            await unggahLampiran(permintaanAktif.id, files);
-
-            // Ambil ulang detail untuk memperbarui daftar lampiran.
-            const hasil = await requestAPI(
-                `${API_URL}/${permintaanAktif.id}`
-            );
-
-            permintaanAktif = hasil.data;
-
-            renderDetail(permintaanAktif);
-
-            await muatPermintaan();
-
-        } catch (error) {
-
-            pesanLampiran.textContent = error.message;
-            pesanLampiran.classList.remove('d-none');
-
-            tombol.disabled = false;
-            tombol.textContent = 'Unggah lampiran';
-        }
-    }
-
-
-    // =========================================================
     // EVENT LISTENERS
     // =========================================================
 
-    // Filter status.
     filterStatus.addEventListener('change', function () {
         halaman = 1;
         muatPermintaan();
     });
 
 
-    // Pagination sebelumnya.
     tombolSebelum.addEventListener('click', function () {
 
         if (halaman > 1) {
@@ -1137,7 +615,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
-    // Pagination berikutnya.
     tombolBerikut.addEventListener('click', function () {
 
         const totalHalaman = Math.max(
@@ -1153,53 +630,16 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
-    // Klik tombol detail pada tabel.
-    tabel.addEventListener('click', function (event) {
-
-        const tombol = event.target.closest('.btn-detail');
-
-        if (!tombol) {
-            return;
-        }
-
-        lihatDetail(tombol.dataset.id);
-    });
-
-
-    // Submit form tambah permintaan.
     formTambah.addEventListener('submit', tambahPermintaan);
 
 
-    // Submit form perubahan status.
-    document.getElementById('konten-detail').addEventListener('submit', function (event) {
-
-        if (event.target.id === 'form-status') {
-            ubahStatus(event);
-        }
-
-    });
-
-
-    // Submit form upload lampiran.
-    document.getElementById('konten-detail').addEventListener('submit', function (event) {
-
-        if (event.target.id === 'form-lampiran') {
-            uploadLampiranDetail(event);
-        }
-
-    });
-
-
-    // Bersihkan pesan saat modal tambah dibuka.
     document.getElementById('modal-tambah').addEventListener('show.bs.modal', function () {
-
         document.getElementById('pesan-tambah').classList.add('d-none');
-
     });
 
 
     // =========================================================
-    // INISIALISASI HALAMAN
+    // INISIALISASI
     // =========================================================
 
     muatPermintaan();

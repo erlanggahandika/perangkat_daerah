@@ -8,24 +8,25 @@ use App\Exceptions\InvalidTransitionException;
 use App\Exceptions\ValidationException;
 use App\Libraries\CurrentUser;
 use App\Services\PermintaanService;
+use App\Models\LampiranModel;
 use App\Services\LampiranService;
 use CodeIgniter\HTTP\ResponseInterface;
 use Throwable;
 
 class PermintaanController extends BaseController
 {
-    private ?PermintaanService $svc = null;
+    private ?PermintaanService $permintaan = null;
 
-    private function svc(): PermintaanService
+    private function permintaan(): PermintaanService
     {
-        return $this->svc ??= new PermintaanService();
+        return $this->permintaan ??= new PermintaanService();
     }
 
-    private ?LampiranService $lampiranSvc = null;
+    private ?LampiranService $lampiranpermintaan = null;
 
-    private function lampiranSvc(): LampiranService
+    private function lampiranpermintaan(): LampiranService
     {
-        return $this->lampiranSvc ??= new LampiranService();
+        return $this->lampiranpermintaan ??= new LampiranService();
     }
 
     /**
@@ -96,7 +97,7 @@ class PermintaanController extends BaseController
             ]);
         }
 
-        [$rows, $total] = $this->svc()->daftar(
+        [$rows, $total] = $this->permintaan()->daftar(
             $user,
             $status ?: null,
             $page,
@@ -134,13 +135,13 @@ public function uploadLampiran($id = null)
 {
     $user = CurrentUser::user();
 
-    $p = $this->svc()->detail((int) $id);
+    $p = $this->permintaan()->detail((int) $id);
 
     if (! $p) {
         return $this->gagal('Permintaan tidak ditemukan', 404);
     }
 
-    if (! $this->svc()->bolehLihat($p, $user)) {
+    if (! $this->permintaan()->bolehLihat($p, $user)) {
         return $this->gagal('Anda tidak berhak mengakses data ini', 403);
     }
 
@@ -155,7 +156,7 @@ public function uploadLampiran($id = null)
         ]);
     }
 
-    $hasil = $this->lampiranSvc()->unggahBanyak(
+    $hasil = $this->lampiranpermintaan()->unggahBanyak(
         (int) $id,
         $files,
         $tahap,
@@ -176,13 +177,13 @@ public function uploadLampiran($id = null)
      */
     public function show($id = null)
     {
-        $p = $this->svc()->detail((int) $id);
+        $p = $this->permintaan()->detail((int) $id);
 
         if (! $p) {
             return $this->gagal('Permintaan tidak ditemukan', 404);
         }
 
-        if (! $this->svc()->bolehLihat($p, CurrentUser::user())) {
+        if (! $this->permintaan()->bolehLihat($p, CurrentUser::user())) {
             return $this->gagal('Anda tidak berhak mengakses data ini', 403);
         }
 
@@ -236,14 +237,14 @@ public function uploadLampiran($id = null)
         }
 
         // Field status, prioritas, dan developer_id tidak diterima dari operator.
-        $p = $this->svc()->buat($user, [
+        $p = $this->permintaan()->buat($user, [
             'judul'          => $in['judul'],
             'jenis'          => $in['jenis'],
             'deskripsi'      => $in['deskripsi'],
             'target_tanggal' => ($in['target_tanggal'] ?? '') ?: null,
         ]);
 
-        $detail = $this->svc()->detail((int) $p['id']);
+        $detail = $this->permintaan()->detail((int) $p['id']);
 
         return $this->sukses(
             $this->bentukDetail($detail),
@@ -260,13 +261,13 @@ public function uploadLampiran($id = null)
     public function updateStatus($id = null)
     {
         $user = CurrentUser::user();
-        $p = $this->svc()->detail((int) $id);
+        $p = $this->permintaan()->detail((int) $id);
 
         if (! $p) {
             return $this->gagal('Permintaan tidak ditemukan', 404);
         }
 
-        if (! $this->svc()->bolehLihat($p, $user)) {
+        if (! $this->permintaan()->bolehLihat($p, $user)) {
             return $this->gagal('Anda tidak berhak mengakses data ini', 403);
         }
 
@@ -279,9 +280,9 @@ public function uploadLampiran($id = null)
             ]);
         }
 
-        $this->svc()->ubahStatus($p, $ke, $user, $in);
+        $this->permintaan()->ubahStatus($p, $ke, $user, $in);
 
-        $detail = $this->svc()->detail((int) $id);
+        $detail = $this->permintaan()->detail((int) $id);
 
         return $this->sukses(
             $this->bentukDetail($detail),
@@ -334,7 +335,7 @@ public function uploadLampiran($id = null)
                         : null,
                     'created_at' => $file['created_at'],
                 ],
-                $this->lampiranSvc()->daftar((int) $p['id'])
+                $this->lampiranpermintaan()->daftar((int) $p['id'])
             ),
         ];
     }
@@ -362,6 +363,85 @@ public function uploadLampiran($id = null)
             ->setStatusCode($code)
             ->setJSON($body);
     }
+
+
+    /**
+ * GET /api/permintaan/{id}/lampiran/{lampiranId}
+ * Menampilkan preview lampiran gambar atau PDF.
+ */
+public function lihatLampiran(int $permintaanId, int $lampiranId)
+{
+    $user = CurrentUser::user();
+
+    // Ambil data permintaan.
+    $p = $this->permintaan()->detail($permintaanId);
+
+    if (! $p) {
+        return $this->gagal('Permintaan tidak ditemukan', 404);
+    }
+
+    // Pastikan pengguna memiliki hak akses.
+    if (! $this->permintaan()->bolehLihat($p, $user)) {
+        return $this->gagal('Anda tidak berhak mengakses data ini', 403);
+    }
+
+    // Cari lampiran milik permintaan tersebut.
+    $lampiranModel = new LampiranModel();
+
+    $lampiran = $lampiranModel
+        ->where('id', $lampiranId)
+        ->where('permintaan_id', $permintaanId)
+        ->first();
+
+    if (! $lampiran) {
+        return $this->gagal('Lampiran tidak ditemukan', 404);
+    }
+
+    // Pastikan nama file tidak dapat digunakan untuk path traversal.
+    $namaFile = basename($lampiran['path']);
+
+    $path = WRITEPATH . 'uploads/lampiran/' . $namaFile;
+
+    if (! is_file($path) || ! is_readable($path)) {
+        return $this->gagal('File tidak ditemukan di server', 404);
+    }
+
+    // Deteksi MIME berdasarkan isi file.
+    $mime = mime_content_type($path) ?: 'application/octet-stream';
+
+    // Hanya gambar dan PDF yang boleh ditampilkan langsung.
+    $allowedPreview = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'application/pdf',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
+    if (! in_array($mime, $allowedPreview, true)) {
+        return $this->gagal('Tipe file tidak mendukung preview', 415);
+    }
+
+    $inline = in_array($mime, [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'application/pdf',
+    ], true);
+
+    $disposition = $inline ? 'inline' : 'attachment';
+
+
+    // Kirim file agar dapat ditampilkan langsung di browser.
+    return $this->response
+        ->setStatusCode(200)
+        ->setHeader('Content-Type', $mime)
+        ->setHeader('Content-Disposition', 'inline')
+        ->setHeader('Content-Length', (string) filesize($path))
+        ->setHeader('X-Content-Type-Options', 'nosniff')
+        ->setBody(file_get_contents($path));
+}
 
     /**
      * Membentuk respons gagal.

@@ -58,6 +58,28 @@ class AuthService
     }
 
     /**
+     * Mengambil daftar developer yang aktif.
+     */
+    public function getDataDeveloper(): array
+    {
+        $developers = model(UserModel::class)
+            ->select('id, peran, nama, is_active')
+            ->where('peran', 'developer')
+            ->where('is_active', 1)
+            ->orderBy('nama', 'ASC')
+            ->findAll();
+
+        return array_map(static function ($developer) {
+            return [
+                'id'     => (int) $developer['id'],
+                'peran'  => $developer['peran'],
+                'nama'   => $developer['nama'],
+                'active' => (bool) $developer['is_active'],
+            ];
+        }, $developers);
+    }
+    
+    /**
      * Menghapus API token pengguna yang sedang login.
      */
     public function logout(): void
