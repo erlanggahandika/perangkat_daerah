@@ -2,8 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api/Client';
+import StatusSheet from '../components/StatusSheet';
+import { useAuth } from '../context/AuthContext';
 import { colors, fonts, space } from '../theme';
 import { JENIS_LABEL, STATUS_COLOR, STATUS_VALID, errorMessage, formatTanggal, teks } from '../utils/permintaan';
+
+// Peran yang boleh mengubah status. Server tetap memvalidasi (403 jika ditolak).
+const PERAN_UBAH_STATUS = ['admin', 'developer'];
+
+// PATCH ke endpoint ini. Samakan dengan route CodeIgniter Anda bila berbeda.
+const endpointStatus = (id) => `/api/permintaan/${encodeURIComponent(id)}/status`;
 
 function Field({ index, label, children }) {
   return (
@@ -18,8 +26,13 @@ function Field({ index, label, children }) {
 }
 
 // `item` = data dari daftar, dipakai sebagai tampilan awal selagi detail dimuat.
-export default function DetailScreen({ item, onBack }) {
+export default function DetailScreen({ item, onBack, onStatusChanged }) {
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+  const bolehUbah = PERAN_UBAH_STATUS.includes(String(user?.peran || '').toLowerCase());
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [data, setData] = useState(item);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,12 +55,33 @@ export default function DetailScreen({ item, onBack }) {
     load();
   }, [load]);
 
+  const simpanStatus = async (statusBaru) => {
+    setSaving(true);
+    setSaveError('');
+    try {
+      await api.patch(endpointStatus(item.id), { status: statusBaru });
+      setData((d) => ({ ...d, status: statusBaru }));
+      setSheetOpen(false);
+      onStatusChanged?.();
+    } catch (e) {
+      setSaveError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const bukaSheet = () => {
+    setSaveError('');
+    setSheetOpen(true);
+  };
+
   const statusTeks = teks(data.status);
   const st = statusTeks.toLowerCase();
   const color = STATUS_VALID.includes(st) ? STATUS_COLOR[st] : colors.grey;
   const lampiran = Array.isArray(data.lampiran) ? data.lampiran : [];
 
   return (
+    <>
     <ScrollView
       style={styles.flex}
       contentContainerStyle={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 40, paddingHorizontal: space.page }}
@@ -66,6 +100,17 @@ export default function DetailScreen({ item, onBack }) {
         <Text style={[styles.statusText, { color }]}>{statusTeks}</Text>
         {loading && <ActivityIndicator size="small" color={colors.ink} style={{ marginLeft: 12 }} />}
       </View>
+
+      {bolehUbah && (
+        <Pressable
+          onPress={bukaSheet}
+          accessibilityRole="button"
+          accessibilityLabel="Ubah status permintaan"
+          style={({ pressed }) => [styles.editBtn, pressed && { backgroundColor: colors.ink }]}
+        >
+          {({ pressed }) => <Text style={[styles.editText, pressed && { color: colors.paper }]}>Ubah status ↑</Text>}
+        </Pressable>
+      )}
 
       {!!error && (
         <View style={{ marginTop: 24 }}>
@@ -105,6 +150,16 @@ export default function DetailScreen({ item, onBack }) {
         )}
       </View>
     </ScrollView>
+
+    <StatusSheet
+      visible={sheetOpen}
+      current={st}
+      saving={saving}
+      error={saveError}
+      onClose={() => setSheetOpen(false)}
+      onSave={simpanStatus}
+    />
+    </>
   );
 }
 
@@ -117,6 +172,17 @@ const styles = StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', marginTop: 20 },
   marker: { width: 9, height: 9, marginRight: 8 },
   statusText: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.9, textTransform: 'uppercase' },
+  editBtn: {
+    alignSelf: 'flex-start',
+    height: 40,
+    marginTop: 20,
+    paddingHorizontal: 16,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  editText: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
   error: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.red },
   retry: { height: 44, marginTop: 12, borderWidth: 2, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' },
   retryText: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },

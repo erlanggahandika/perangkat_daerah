@@ -246,8 +246,8 @@ function SkeletonRows() {
 
 /* ---------- Layar ---------- */
 
-export default function PermintaanScreen({ onOpen }) {
-  const { user, signOut } = useAuth();
+export default function PermintaanScreen({ onOpen, refreshKey = 0 }) {
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const isAdmin = String(user?.peran || '').toLowerCase() === 'admin';
 
@@ -313,6 +313,14 @@ export default function PermintaanScreen({ onOpen }) {
     loadStats();
   }, [loadStats]);
 
+  // Muat ulang saat status diubah dari halaman detail.
+  const firstKey = useRef(refreshKey);
+  useEffect(() => {
+    if (refreshKey === firstKey.current) return;
+    loadList();
+    loadStats();
+  }, [refreshKey, loadList, loadStats]);
+
   const applyStatus = (value) => {
     setStatus(STATUS_VALID.includes(value) ? value : '');
     setPage(1);
@@ -334,16 +342,13 @@ export default function PermintaanScreen({ onOpen }) {
     <ScrollView
       ref={scrollRef}
       style={styles.flex}
-      contentContainerStyle={{ paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40 }}
+      contentContainerStyle={{ paddingTop: 32, paddingBottom: insets.bottom + 40 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />}
     >
       {/* Kepala */}
       <View style={styles.page}>
         <View style={styles.topBar}>
           <Text style={styles.sectionLabel}>01 — Permintaan</Text>
-          <Pressable onPress={signOut} hitSlop={12} accessibilityRole="button">
-            <Text style={styles.signOut}>Keluar</Text>
-          </Pressable>
         </View>
         <Text style={styles.title} accessibilityRole="header">
           Daftar{'\n'}permintaan
