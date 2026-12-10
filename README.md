@@ -7,7 +7,7 @@ Proyek ini dikembangkan sebagai bagian dari **Tugas Proyek Seleksi Tenaga Ahli F
 Akses Web:
 https://erlangga-interview.showcasebyerlangga.my.id/
 
-Akses Aplikasi apk:
+Akses Aplikasi apk/difolder realease:
 https://expo.dev/accounts/erlanggahandika/projects/mobile/builds/ad0def1a-528b-4ac8-8234-a9f73929dfa8
 
 
